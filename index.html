@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>HorizonLive</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;font-family:"Trebuchet MS",sans-serif}
+  .box{position:fixed;background:#1d3557ee;color:#fff8e7;padding:10px 16px;border-radius:6px}
+  #aide{left:180px;bottom:14px;font-size:14px;line-height:1.6}
+  #lieu{left:50%;bottom:24px;transform:translateX(-50%);font-size:20px;display:none}
+  canvas{touch-action:none}
+  .box{background:#000a;color:#fff}
+  #aide{font-size:12px;max-width:260px}
+  #lieu{bottom:auto;top:35%;white-space:nowrap}
+  #stats{position:fixed;right:14px;top:10px;text-align:right;color:#fff;font:bold 24px Impact,"Arial Narrow",sans-serif;text-shadow:2px 2px 0 #000}
+  #argent{color:#7ddf6a;font-size:30px}
+  #radar{position:fixed;left:14px;bottom:14px;border:4px solid #000b;border-radius:50%}
+  #vitesse{position:fixed;right:14px;top:84px;color:#fff;font:bold 22px Impact,sans-serif;text-shadow:2px 2px 0 #000}
+  button{position:fixed;touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #fff9;background:#0007;color:#fff;font:bold 14px sans-serif}
+  #option{right:14px;top:118px;padding:6px 10px;border-radius:6px}
+  .t{display:none;width:64px;height:64px;border-radius:50%}
+  #base{display:none;position:fixed;left:24px;bottom:24px;width:130px;height:130px;border-radius:50%;background:#0004;border:2px solid #fff8;touch-action:none}
+  #pouce{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffc;pointer-events:none}
+  body.tactile .t,body.tactile #base{display:block}
+  body.tactile #radar{top:12px;left:12px;bottom:auto;width:110px;height:110px}
+  body.tactile #aide{display:none}
+  #besoins{position:fixed;right:14px;top:158px;width:130px;color:#fff;font-size:11px;text-shadow:1px 1px 0 #000}
+  #besoins i{display:block;height:6px;background:#7ddf6a;margin:1px 0 3px}
+  #menu{display:none;position:fixed;z-index:20;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,86vw);max-height:86vh;overflow:auto;text-align:center}
+  #menu button{position:static;display:block;width:100%;margin:6px 0;padding:9px;border-radius:6px}
+  #menu button:focus{background:#e0a100;color:#000}
+  #aide,#besoins,#option{display:none!important}
+  #dock{position:fixed;z-index:21;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:14px;background:#14213dcc;border:1px solid #fff3}
+  #dock button{position:relative;width:48px;height:48px;border-radius:9px;border:1px solid #fff4;background:#ffffff14;padding:10px;cursor:pointer}
+  #dock button.actif{background:#e0a100;color:#111}
+  #dock button.alerte::after{content:"";position:absolute;right:3px;top:3px;width:10px;height:10px;border-radius:50%;background:#ff5252}
+  #dock svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  #menu{background:#14213df2;border:1px solid #fff4;border-radius:16px}
+  #menu .j{height:10px;background:#fff2;border-radius:5px;margin:2px 0 8px;text-align:left}
+  #menu .j i{display:block;height:100%;border-radius:5px;background:#7ddf6a}
+  #menu canvas{width:100%;border-radius:8px}
+  body.tactile #dock{top:8px;left:8px;transform:none;gap:3px;padding:4px}
+  body.tactile #dock button{width:40px;height:40px;padding:8px}
+  body.tactile #radar{display:none}
+  #stats{font-size:14px}#argent{font-size:18px}
+  #vitesse{top:54px;font-size:15px}
+  #radar{width:124px;height:124px;border:2px solid #fff6}
+  #dock{gap:4px;padding:5px;border-radius:10px}
+  #dock button,body.tactile #dock button{width:34px;height:34px;padding:7px;border-radius:7px}
+  .t{width:54px;height:54px;font-size:12px}
+  body.tactile #dock{display:grid;grid-template-columns:34px 34px}
+  #avis{position:fixed;z-index:30;left:50%;top:18%;transform:translateX(-50%);display:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="box" id="aide"><b>HorizonLive</b><br><span id="manette">Appuie sur un bouton de la manette</span><br>
+Stick gauche : marcher / tourner le volant<br>Stick droit : caméra<br>A : courir. Y : monter ou descendre<br>RT : accélérer. LT : freiner et reculer<br>Clavier : ZQSD, E (voiture), Maj (courir)</div>
+<div class="box" id="lieu"></div>
+<div id="stats"><div id="heure"></div><div id="argent">500 €</div></div>
+<div id="vitesse"></div>
+<div id="besoins"></div>
+<div class="box" id="menu"></div>
+<nav id="dock"></nav>
+<div class="box" id="avis"></div>
+<canvas id="radar" width="150" height="150"></canvas>
+<button id="option">Touches tactiles</button>
+<div id="base"><div id="pouce"></div></div>
+<button class="t" data-k="gaz" style="right:18px;bottom:100px">Gaz</button>
+<button class="t" data-k="frein" style="right:96px;bottom:30px">Frein</button>
+<button class="t" data-k="courir" style="right:18px;bottom:22px">Courir</button>
+<button class="t" data-k="action" style="right:96px;bottom:112px">Y</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const scene = new THREE.Scene();
+const ciel = document.createElement('canvas');
+ciel.width = 2; ciel.height = 256;
+const gc = ciel.getContext('2d'), deg = gc.createLinearGradient(0, 0, 0, 256);
+[[0,'#3b5b92'],[0.35,'#d98b7a'],[0.55,'#ffc178']].forEach(([p, c]) => deg.addColorStop(p, c));
+gc.fillStyle = deg; gc.fillRect(0, 0, 2, 256);
+scene.background = new THREE.CanvasTexture(ciel);
+scene.fog = new THREE.Fog('#e8a57c', 110, 330);
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 700);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+scene.add(new THREE.HemisphereLight('#cfd8ff', '#6b5040', 0.65));
+const soleil = new THREE.DirectionalLight('#ffb56b', 0.9);
+soleil.position.set(50, 45, 35);
+soleil.castShadow = true;
+soleil.shadow.mapSize.set(2048, 2048);
+soleil.shadow.bias = -0.0005;
+Object.assign(soleil.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 250 });
+renderer.shadowMap.enabled = true;
+scene.add(soleil);
+
+const mat = c => new THREE.MeshLambertMaterial({ color: c });
+function bloc(w, h, d, couleur, x, y, z, parent = scene) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(couleur));
+  m.position.set(x, y, z);
+  parent.add(m);
+  return m;
+}
+const obstacles = [];
+const lieux = [];
+
+// Sol, routes, quai, plage et mer
+bloc(264, 1, 165, '#b9b7a4', 0, -0.5, -65.5);
+const routesX = [0, -40, -80, -120], routesZ = [-90, -45, 0, 45, 90];
+routesX.forEach(z => {
+  bloc(262, 0.1, 10, '#4a4e57', 0, 0.02, z);
+  for (let x = -128; x < 128; x += 8) bloc(3, 0.12, 0.25, '#ffffff', x, 0.03, z);
+});
+routesZ.forEach(x => bloc(8, 0.11, 155, '#4a4e57', x, 0.025, -72));
+bloc(264, 0.2, 10, '#d8c7a0', 0, 0.05, 13);
+bloc(264, 0.8, 12, '#f1dda3', 0, -0.45, 24);
+bloc(520, 0.5, 200, '#2a8fbd', 0, -0.5, 129);
+bloc(30, 0.05, 6, '#cfeaf5', 0, 0.18, 12); // miroir d'eau
+
+function enseigne(texte) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = '#1d3557'; g.fillRect(0, 0, 512, 96);
+  g.fillStyle = '#fff8e7'; g.font = 'bold 50px Trebuchet MS';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(texte, 256, 50);
+  return new THREE.Mesh(new THREE.PlaneGeometry(8, 1.5),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+}
+
+// Façade bordelaise : pierre blonde, hautes fenêtres, toit d'ardoise. La porte regarde vers +z.
+function pignon(w, h, d, couleur, x, y, z) {
+  const f = new THREE.Shape();
+  f.moveTo(-w / 2, 0); f.lineTo(w / 2, 0); f.lineTo(0, h);
+  const m = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: d, bevelEnabled: false }), mat(couleur));
+  m.position.set(x, y, z - d / 2);
+  scene.add(m);
+}
+function batiment(nom, x, z, store) {
+  const style = lieux.length % 3;
+  bloc(9, 8, 10, ['#e8d3a2', '#d9a679', '#e9e6dc'][style], x, 4, z);
+  bloc(9.4, 0.35, 10.4, '#f6e9c6', x, 3.9, z);
+  bloc(9.4, 0.4, 10.4, '#f6e9c6', x, 8.1, z);
+  if (style === 0) bloc(8.4, 1.6, 9.4, '#55616f', x, 9.1, z);
+  else if (style === 1) pignon(9.4, 3.2, 10.4, '#9c4a3c', x, 8.3, z);
+  else { bloc(9, 0.9, 0.4, '#c9c4b5', x, 8.7, z + 4.8); bloc(3, 2.5, 3, '#8d99a6', x, 9.5, z - 1); }
+  if (nom === 'Banque') [-4, -1.4, 1.4, 4].forEach(dx => bloc(0.45, 3.6, 0.45, '#fff8e7', x + dx, 1.8, z + 5.6));
+  if (nom === 'École') { bloc(2.4, 5, 2.4, '#d9a679', x, 11, z); pignon(2.8, 2, 2.8, '#55616f', x, 13.5, z); }
+  const face = z + 5;
+  [-3, 0, 3].forEach(dx => {
+    bloc(1.5, 2.6, 0.1, '#f6e9c6', x + dx, 6.1, face + 0.02);
+    bloc(1.1, 2.2, 0.1, '#36506b', x + dx, 6.1, face + 0.06);
+  });
+  bloc(1.6, 2.4, 0.15, '#5b3a29', x, 1.2, face + 0.05);
+  [-3, 3].forEach(dx => bloc(2.2, 1.8, 0.12, '#8fc4dc', x + dx, 1.5, face + 0.05));
+  bloc(8.4, 0.2, 1.2, store, x, 2.8, face + 0.6);
+  const e = enseigne(nom);
+  e.position.set(x, 3.9, face + 0.25);
+  scene.add(e);
+  obstacles.push({ x1: x - 4.5, x2: x + 4.5, z1: z - 5, z2: face });
+  lieux.push({ nom, x, z: face + 1.5 });
+}
+
+batiment('Ta maison', -62, -13, '#2f7d6d');
+[['Boulangerie', '#d98c2b'], ['Supérette', '#c0392b'], ['Coiffeur', '#8e5ea2'],
+ ['Vêtements', '#d6577a'], ['Chaussures', '#2f7d6d'], ['Banque', '#27496d']]
+  .forEach(([n, c], i) => batiment(n, [-33, -22.5, -12, 12, 22.5, 33][i], -13, c));
+[['Tatouage', '#333344'], ['Animalerie', '#4c8c4a'], ['Meubles', '#a0673f'],
+ ['École', '#c0392b'], ['Automobiles', '#27496d'], ['Station-service', '#e0a100']]
+  .forEach(([n, c], i) => batiment(n, [-33, -22.5, -12, 12, 22.5, 33][i], -53, c));
+[38, 30].forEach(x => bloc(0.8, 1.8, 0.6, '#e63946', x, 0.9, -46.5)); // pompes à essence
+
+// 24 maisons, quatre styles
+function maison(x, z, n) {
+  const murs = ['#f2e3c6', '#e7a977', '#a9c6d9', '#f4f1ea', '#cdd8a5', '#d98d86'][n % 6];
+  const toit = ['#9c4a3c', '#55616f', '#7a4b32'][n % 3];
+  const type = n % 4, h = [4, 6.5, 3.4, 5][type], w = [8, 7, 10, 8][type];
+  bloc(w, h, 7, murs, x, h / 2, z);
+  if (type < 2) pignon(w + 0.8, 2.8, 7.8, toit, x, h, z);
+  else if (type === 2) { bloc(w + 0.4, 0.4, 7.4, '#f6e9c6', x, h, z); bloc(w - 1, 1, 6, toit, x, h + 0.6, z); }
+  else { bloc(w + 1, 0.3, 8, '#444a52', x, h, z); bloc(4, 2.6, 5, '#f4f1ea', x - 1.5, h + 1.4, z); }
+  bloc(1.2, 2.2, 0.12, '#5b3a29', x, 1.1, z + 3.55);
+  [-w / 3, w / 3].forEach(dx => bloc(1.6, 1.3, 0.12, '#36506b', x + dx, 1.9, z + 3.55));
+  if (h > 4.5) [-w / 3, 0, w / 3].forEach(dx => bloc(1.2, 1.3, 0.12, '#36506b', x + dx, 4.2, z + 3.55));
+  bloc(w + 3, 0.1, 13, '#7fae5a', x, 0.03, z + 0.5);
+  obstacles.push({ x1: x - w / 2, x2: x + w / 2, z1: z - 3.5, z2: z + 3.5 });
+}
+let numero = 0;
+[-93, -133].forEach(z => [-112, -74, -60, -30, -16, 16, 30, 60, 74, 112].forEach(x => maison(x, z, numero++)));
+[-13, -53].forEach(z => [-110, 110].forEach(x => maison(x, z, numero++)));
+
+// Lampadaires et palmiers sur le quai
+for (let x = -120; x <= 120; x += 15) {
+  bloc(0.2, 4, 0.2, '#26323d', x, 2, 9);
+  bloc(0.6, 0.5, 0.6, '#ffe9a8', x, 4.2, 9);
+  bloc(0.4, 4.5, 0.4, '#8a6442', x + 7, 2.2, 17);
+  bloc(3, 0.4, 1, '#3f8f4f', x + 7, 4.6, 17);
+  bloc(1, 0.45, 3, '#3f8f4f', x + 7, 4.6, 17);
+}
+
+// Voiture
+const voiture = new THREE.Group();
+bloc(2, 0.7, 4, '#e63946', 0, 0.8, 0, voiture);
+bloc(1.8, 0.7, 2, '#a8dadc', 0, 1.45, -0.3, voiture);
+bloc(1.85, 0.12, 2.05, '#e63946', 0, 1.85, -0.3, voiture);
+[[-1, 1.3], [1, 1.3], [-1, -1.3], [1, -1.3]].forEach(([x, z]) => bloc(0.4, 0.8, 0.8, '#1b1b1f', x, 0.4, z, voiture));
+[-0.6, 0.6].forEach(x => bloc(0.4, 0.25, 0.1, '#fff6b0', x, 0.85, 2.02, voiture));
+voiture.position.set(-53, 0, -12);
+scene.add(voiture);
+
+// Personnage
+const joueur = new THREE.Group();
+bloc(0.8, 0.9, 0.45, '#2a9d8f', 0, 1.25, 0, joueur);
+bloc(0.55, 0.55, 0.55, '#f0c39b', 0, 2, 0, joueur);
+bloc(0.6, 0.2, 0.6, '#4a2f1d', 0, 2.35, 0, joueur);
+const jambes = [-0.2, 0.2].map(x => bloc(0.3, 0.8, 0.35, '#264653', x, 0.4, 0, joueur));
+joueur.position.set(-60, 0, -5);
+scene.add(joueur);
+
+function libre(x, z, r) {
+  if (dedans) return x > 592.5 && x < 607.5 && z > -5.5 && z < 5.6 && !(dedans !== 'Ta maison' && z < -2.4 && Math.abs(x - 600) < 4);
+  if (x < -130 || x > 130 || z < -145 || z > 29) return false;
+  return !obstacles.some(o => x > o.x1 - r && x < o.x2 + r && z > o.z1 - r && z < o.z2 + r);
+}
+
+const touches = {};
+addEventListener('keydown', e => touches[e.code] = true);
+addEventListener('keyup', e => touches[e.code] = false);
+const zoneMorte = v => Math.abs(v) < 0.18 ? 0 : v;
+
+const tactile = { x: 0, y: 0, gaz: 0, frein: 0, courir: 0, action: 0 };
+if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('tactile');
+const lacher = () => Object.keys(tactile).forEach(k => tactile[k] = 0);
+document.getElementById('option').onclick = () => { document.body.classList.toggle('tactile'); lacher(); };
+document.querySelectorAll('.t').forEach(b => {
+  const k = b.dataset.k;
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); tactile[k] = 1; };
+  if (k !== 'action') b.onpointerup = b.onpointercancel = () => tactile[k] = 0;
+});
+const base = document.getElementById('base'), pouce = document.getElementById('pouce');
+function manche(e) {
+  const b = base.getBoundingClientRect();
+  let x = (e.clientX - b.left - b.width / 2) / 50, y = (e.clientY - b.top - b.height / 2) / 50;
+  const n = Math.max(1, Math.hypot(x, y));
+  tactile.x = x / n; tactile.y = y / n;
+  pouce.style.transform = `translate(${tactile.x * 40}px,${tactile.y * 40}px)`;
+}
+base.onpointerdown = e => { base.setPointerCapture(e.pointerId); manche(e); };
+base.onpointermove = e => { if (base.hasPointerCapture(e.pointerId)) manche(e); };
+base.onpointerup = base.onpointercancel = () => { tactile.x = tactile.y = 0; pouce.style.transform = ''; };
+// glisser sur l'écran : tourner la caméra
+let doigtCam = null, dernierX = 0;
+const ecran = renderer.domElement;
+ecran.onpointerdown = e => { doigtCam = e.pointerId; dernierX = e.clientX; ecran.setPointerCapture(doigtCam); };
+ecran.onpointermove = e => { if (e.pointerId === doigtCam) { angleCam -= (e.clientX - dernierX) * 0.007; dernierX = e.clientX; } };
+ecran.onpointerup = ecran.onpointercancel = () => doigtCam = null;
+
+function entrees() {
+  const gp = Array.from(navigator.getGamepads ? navigator.getGamepads() : []).find(g => g && g.connected);
+  document.getElementById('manette').textContent = gp ? 'Manette connectée' : 'Appuie sur un bouton de la manette';
+  const t = c => touches[c] ? 1 : 0;
+  const axe = i => gp ? zoneMorte(gp.axes[i] || 0) : 0;
+  const bouton = i => gp && gp.buttons[i] ? gp.buttons[i].value : 0;
+  return {
+    gp,
+    x: axe(0) + t('KeyD') - t('KeyA') + tactile.x,
+    y: axe(1) + t('KeyS') - t('KeyW') + tactile.y,
+    camX: axe(2) + t('ArrowRight') - t('ArrowLeft'),
+    gaz: Math.max(bouton(7), t('KeyW'), tactile.gaz),
+    frein: Math.max(bouton(6), t('KeyS'), tactile.frein),
+    courir: bouton(0) || t('ShiftLeft') || tactile.courir,
+    action: bouton(3) || t('KeyE') || tactile.action
+  };
+}
+
+let auVolant = false, vitesse = 0, cap = 0, angleCam = Math.PI, actionAvant = 0, pas = 0;
+const horloge = new THREE.Clock();
+const cible = new THREE.Vector3();
+const panneau = document.getElementById('lieu');
+
+const radar = document.getElementById('radar').getContext('2d');
+let minutes = 18 * 60;
+function dessinerPlan(g, rect) {
+  rect(-135, -150, 270, 180, '#242a33');
+  rect(-132, 8, 264, 10, '#3a414c');
+  rect(-135, 18, 270, 12, '#b8a57e');
+  rect(-135, 30, 270, 90, '#1d4466');
+  routesX.forEach(z => rect(-131, z - 5, 262, 10, '#7d8694'));
+  routesZ.forEach(x => rect(x - 4, -148, 8, 153, '#7d8694'));
+  parcs.forEach(q => rect(q.x - q.w / 2, q.z - q.p / 2, q.w, q.p, '#34503a'));
+  habitants.forEach(h => rect(h.g.position.x - 1, h.g.position.z - 1, 2, 2, '#c084fc'));
+  obstacles.filter(o => !o.arbre).forEach(o => rect(o.x1, o.z1, o.x2 - o.x1, o.z2 - o.z1, '#4b5563'));
+  lieux.filter(l => l.nom === partie.colis).forEach(l => rect(l.x - 3, l.z - 3, 6, 6, '#ff4fa3'));
+  lieux.filter(l => l.nom !== partie.colis).forEach(l => rect(l.x - 1.8, l.z - 3.3, 3.6, 3.6, l.nom === 'Ta maison' ? '#4ade80' : '#f4b942'));
+}
+function carte(p) {
+  radar.fillStyle = '#242a33'; radar.fillRect(0, 0, 150, 150);
+  radar.save();
+  radar.translate(75, 75); radar.rotate(angleCam + Math.PI); radar.scale(1.4, 1.4); radar.translate(-p.x, -p.z);
+  dessinerPlan(radar, (x, z, w, h, c) => { radar.fillStyle = c; radar.fillRect(x, z, w, h); });
+  radar.fillStyle = '#ff5d5d';
+  radar.fillRect(voiture.position.x - 2, voiture.position.z - 2, 4, 4);
+  radar.restore();
+  radar.fillStyle = '#fff';
+  radar.beginPath(); radar.moveTo(75, 66); radar.lineTo(81, 82); radar.lineTo(69, 82); radar.fill();
+}
+
+// ---------- Vie : maison, besoins, achats ----------
+// montagnes et forêt autour de la carte (la mer ferme le sud)
+bloc(420, 1, 240, '#6f8a4e', 0, -0.65, -102);
+bloc(520, 0.8, 12, '#f1dda3', 0, -0.5, 24);
+function cone(r, h, couleur, x, y, z) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), mat(couleur));
+  m.position.set(x, y + h / 2, z);
+  scene.add(m);
+}
+for (let i = 0; i < 360; i++) {
+  const u = Math.random(), v = Math.random();
+  const [x, z] = i % 2 ? [-135 + u * 270, -150 - v * 18] : [(i % 4 ? 1 : -1) * (134 + v * 18), -160 + u * 175];
+  cone(1.8 + v, 4 + u * 3, i % 3 ? '#2f5d3a' : '#3f7d46', x, 0, z);
+}
+for (let x = -200; x <= 200; x += 24) cone(21, 28 + Math.random() * 20, '#6d6a75', x, -1, -196);
+for (let z = -175; z <= 0; z += 24) [-180, 180].forEach(x => cone(22, 26 + Math.random() * 18, '#77717c', x, -1, z));
+// jardin et allée de ta maison
+bloc(17, 0.1, 13, '#7fae5a', -60, 0.03, -12);
+bloc(4, 0.12, 12, '#9a958c', -53, 0.05, -11);
+
+let partie = { argent: 500, repas: 0, essence: 60,
+  b: { Toilettes: 80, Propreté: 80, Sommeil: 80, Faim: 80, Loisirs: 70, Social: 70 } };
+try { Object.assign(partie, JSON.parse(localStorage.getItem('rivelive'))); } catch (e) {}
+const gagne = (besoin, n) => partie.b[besoin] = Math.min(100, partie.b[besoin] + n);
+function payer(prix) {
+  if (partie.argent < prix) return false;
+  partie.argent -= prix;
+  return true;
+}
+const actions = {
+  'Ta maison': [
+    ['Dormir', () => { gagne('Sommeil', 100); minutes += 480; }],
+    ['Prendre une douche', () => gagne('Propreté', 100)],
+    ['Aller aux toilettes', () => gagne('Toilettes', 100)],
+    ['Manger un repas', () => { if (partie.repas) { partie.repas--; gagne('Faim', 50); } }],
+    ['Regarder la télé', () => gagne('Loisirs', 30)],
+    ['Appeler un ami', () => gagne('Social', 35)]],
+  'Supérette': [['Acheter un repas (8 €)', () => { if (payer(8)) partie.repas++; }]],
+  'Boulangerie': [
+    ['Croissant (2 €)', () => { if (payer(2)) gagne('Faim', 12); }],
+    ['Travailler (+40 €)', () => { partie.argent += 40; minutes += 120; gagne('Sommeil', -12); gagne('Social', 10); }]],
+  'Station-service': [['Faire le plein (30 €)', () => {
+    if ((retour || joueur.position).distanceTo(voiture.position) < 15 && payer(30)) partie.essence = 100; }]]
+};
+const menu = document.getElementById('menu');
+let ouvert = null, boutonsAvant = [], minuterie = 0;
+const info = () => `${ouvert}<br>${partie.argent} €, ${partie.repas} repas en stock, essence ${Math.round(partie.essence)} %`;
+function fermer() {
+  ouvert = null; menu.style.display = 'none';
+  document.querySelectorAll('#dock .actif').forEach(b => b.classList.remove('actif'));
+}
+const missions = [
+  ['Achète un repas à la supérette', 'Acheter un repas', 20],
+  ['Mange ce repas chez toi', 'Manger un repas', 20],
+  ['Travaille à la boulangerie', 'Travailler', 30],
+  ['Fais le plein, voiture près des pompes', 'Faire le plein', 30],
+  ['Appelle un ami avec ton téléphone', 'Appeler un ami', 20],
+  ['Rentre dormir chez toi', 'Dormir', 50]];
+partie.mission = partie.mission || 0;
+const jauge = (nom, v) => `${nom} : ${Math.round(v)} %<div class="j"><i style="width:${v}%;${v < 25 ? 'background:#ff5252' : ''}"></i></div>`;
+let effacer = false;
+const panneaux = {
+  'Besoins': { html: () => Object.entries(partie.b).map(([k, v]) => jauge(k, v)).join('') + jauge('Essence', partie.essence), choix: () => [] },
+  'Histoire': { html: () => {
+      const m = missions[partie.mission];
+      return m ? `Chapitre ${partie.mission < 6 ? "1 : s'installer" : '2 : la vie de quartier'}<br>Niveau ${partie.niveau}, ${partie.xp} XP${partie.colis ? '<br>Colis à livrer : ' + partie.colis : ''}<br><br>Mission ${partie.mission + 1} sur ${missions.length}<br><b>${m[0]}</b><br>Récompense : ${m[2]} €`
+        : `Tu fais partie du quartier ! Niveau ${partie.niveau}. Continue à livrer des colis.`;
+    }, choix: () => [] },
+  'Carte': { html: () => '<canvas id="grande" width="300" height="200"></canvas><br>Point jaune : toi. Point rouge : ta voiture.', choix: () => [] },
+  'Téléphone': { html: () => `${partie.argent} €, ${partie.repas} repas en stock`, choix: () => [
+      ['Appeler un ami', () => { gagne('Social', 35); minutes += 15; }],
+      ['Jouer sur le téléphone', () => { gagne('Loisirs', 15); minutes += 20; }],
+      ['Se faire livrer un repas (12 €)', () => { if (payer(12)) partie.repas++; }]] },
+  'Paramètres': { html: () => document.getElementById('aide').innerHTML + '<br>LB / RB : ouvrir les icônes, B : fermer', choix: () => [
+      ['Touches tactiles : oui / non', () => document.getElementById('option').onclick()],
+      ['Radar : oui / non', () => { const c = document.getElementById('radar'); c.hidden = !c.hidden; }],
+      ['Plein écran', () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()],
+      [effacer ? 'Confirmer : tout effacer' : 'Recommencer la partie', () => {
+        if (!effacer) return effacer = true;
+        try { localStorage.removeItem('rivelive'); } catch (e) {}
+        partie = null; location.reload();
+      }]] }
+};
+// ---------- intérieurs, boutiques, meubles, compétences ----------
+partie.meubles = partie.meubles || [];
+partie.stock = partie.stock || {};
+partie.niv = partie.niv || { Musculation: 0, Cuisine: 0, Écriture: 0 };
+partie.look = partie.look || {};
+const progres = k => partie.niv[k] = Math.min(100, partie.niv[k] + 5);
+const modeles = { Lit: [2, 0.7, 3.2, '#5b7db1', 90], Canapé: [3, 1, 1.2, '#b85c5c', 70], Table: [2, 0.9, 1.4, '#8a6442', 40],
+  Plante: [0.6, 1.5, 0.6, '#3f8f4f', 15], Armoire: [1.8, 2.8, 0.8, '#6b4a32', 60] };
+const salle = new THREE.Group();
+scene.add(salle);
+let dedans = null, retour = null;
+function meuble(n, x, z) {
+  const [w, h, d, c] = modeles[n];
+  bloc(w, h, d, c, x, h / 2, z, salle);
+}
+function amenager(nom) {
+  salle.clear();
+  const maisonnette = nom === 'Ta maison';
+  bloc(16, 0.2, 12, maisonnette ? '#b98b5e' : '#d9d4c7', 600, -0.1, 0, salle);
+  bloc(16, 4, 0.3, '#f2e3c6', 600, 2, -6.1, salle);
+  [-8.1, 8.1].forEach(dx => bloc(0.3, 4, 12, '#e3cfa8', 600 + dx, 2, 0, salle));
+  bloc(2.4, 0.05, 1, '#c0392b', 600, 0.03, 5.4, salle);
+  if (maisonnette) return partie.meubles.forEach(m => meuble(m.n, m.x, m.z));
+  bloc(7, 1.1, 0.9, '#7a5236', 600, 0.55, -3.3, salle);
+  bloc(0.8, 1.8, 0.5, '#27496d', 600, 0.9, -4.6, salle);
+  bloc(0.55, 0.55, 0.55, '#f0c39b', 600, 2.1, -4.6, salle);
+  const teintes = ['#e63946', '#f4b942', '#2a9d8f', '#8e5ea2'];
+  [-6.8, 6.8].forEach(dx => [-4, -1, 2].forEach((z, i) => {
+    bloc(1.4, 1.6, 2, '#8a6442', 600 + dx, 0.8, z, salle);
+    bloc(1, 0.6, 1.4, teintes[(i + nom.length) % 4], 600 + dx, 1.9, z, salle);
+  }));
+}
+function entrer(l) {
+  dedans = l.nom;
+  retour = joueur.position.clone();
+  amenager(l.nom);
+  joueur.position.set(600, 0, 3.5);
+  joueur.rotation.y = Math.PI;
+}
+function sortir() {
+  joueur.position.copy(retour);
+  dedans = null;
+  angleCam = Math.PI;
+}
+// apparence
+const chien = new THREE.Group();
+bloc(0.5, 0.45, 0.9, '#b07a45', 0, 0.55, 0, chien);
+bloc(0.4, 0.4, 0.4, '#8a5a30', 0, 0.9, 0.55, chien);
+[-0.18, 0.18].forEach(x => bloc(0.12, 0.35, 0.7, '#8a5a30', x, 0.18, 0, chien));
+scene.add(chien);
+function habiller() {
+  const k = partie.look;
+  if (k.haut) joueur.children[0].material.color.set(k.haut);
+  if (k.cheveux) joueur.children[2].material.color.set(k.cheveux);
+  if (k.auto) [0, 2].forEach(i => voiture.children[i].material.color.set(k.auto));
+  chien.visible = !!partie.stock.Chien;
+}
+const teinte = (quoi, prix) => () => {
+  if (!payer(prix)) return;
+  partie.look[quoi] = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+  habiller();
+};
+const acquerir = (objet, prix) => () => {
+  if (!partie.stock[objet] && payer(prix)) { partie.stock[objet] = 1; habiller(); }
+};
+Object.assign(actions, {
+  'Coiffeur': [['Nouvelle couleur de cheveux (15 €)', teinte('cheveux', 15)]],
+  'Vêtements': [['Nouveau haut (25 €)', teinte('haut', 25)]],
+  'Chaussures': [['Baskets rapides (50 €)', acquerir('Baskets', 50)]],
+  'Tatouage': [['Se faire tatouer (40 €)', acquerir('Tatouage', 40)]],
+  'Animalerie': [['Adopter un chien (60 €)', acquerir('Chien', 60)]],
+  'Automobiles': [['Repeindre ta voiture (80 €)', teinte('auto', 80)]],
+  'Banque': [['Déposer 50 €', () => { if (payer(50)) partie.epargne = (partie.epargne || 0) + 50; }],
+    ['Retirer 50 €', () => { if (partie.epargne >= 50) { partie.epargne -= 50; partie.argent += 50; } }]],
+  'École': [['Suivre un cours d\'écriture (10 €)', () => { if (payer(10)) { progres('Écriture'); minutes += 60; } }]],
+  'Meubles': Object.entries(modeles).map(([n, m]) =>
+    [`${n} (${m[4]} €)`, () => { if (payer(m[4])) partie.stock[n] = (partie.stock[n] || 0) + 1; }])
+});
+actions['Ta maison'].find(a => a[0] === 'Manger un repas')[1] = () => {
+  if (partie.repas) { partie.repas--; gagne('Faim', 50 + partie.niv.Cuisine / 4); }
+};
+panneaux['Ta maison'] = { html: () => info(), choix: () => [...actions['Ta maison'],
+  ['Cuisiner un repas (4 €)', () => { if (payer(4)) { partie.repas++; progres('Cuisine'); minutes += 30; } }],
+  ['Faire des pompes', () => { progres('Musculation'); gagne('Propreté', -10); minutes += 30; }],
+  ['Écrire un article', () => { if (partie.b.Sommeil > 15) { partie.argent += 5 + partie.niv.Écriture / 2; progres('Écriture'); gagne('Sommeil', -10); } }],
+  ...Object.keys(modeles).filter(n => partie.stock[n]).map(n => [`Placer ici : ${n}`, () => {
+    partie.stock[n]--;
+    partie.meubles.push({ n, x: joueur.position.x, z: joueur.position.z });
+    meuble(n, joueur.position.x, joueur.position.z);
+  }]),
+  ['Ranger le dernier meuble', () => {
+    const m = partie.meubles.pop();
+    if (m) { partie.stock[m.n] = (partie.stock[m.n] || 0) + 1; amenager('Ta maison'); }
+  }]] };
+panneaux['Inventaire'] = { choix: () => [], html: () => [`Argent : ${partie.argent} €`, `Épargne : ${partie.epargne || 0} €`, `Repas : ${partie.repas}`,
+  ...Object.entries(partie.stock).filter(e => e[1]).map(([k, v]) => `${k} : ${v}`)].join('<br>') };
+panneaux['Compétences'] = { choix: () => [], html: () => Object.entries(partie.niv).map(([k, v]) => jauge(k, v)).join('') };
+habiller();
+
+// ---------- parcs ----------
+const parcs = [];
+[[-27, 14], [-67.5, 13], [-108, 12], [-143, 8]].forEach(([z, p], j) => [-112, -67, -22, 22, 67, 112].forEach((x, i) => {
+  parcs.push({ x, z, w: 32, p });
+  bloc(32, 0.12, p, '#74a355', x, 0.04, z);
+  bloc(32, 0.14, 1.4, '#d8c7a0', x, 0.05, z);
+  [-13, -7, 8, 13].forEach((dx, k) => {
+    const az = z + (k % 2 ? 1 : -1) * p * 0.3;
+    bloc(0.4, 2, 0.4, '#8a6442', x + dx, 1, az);
+    cone(1.5, 3, k % 2 ? '#2f7d46' : '#4c9a55', x + dx, 1.6, az);
+    obstacles.push({ x1: x + dx - 0.2, x2: x + dx + 0.2, z1: az - 0.2, z2: az + 0.2, arbre: true });
+  });
+  const type = (i + j) % 3;
+  if (type === 0) { bloc(5, 0.5, 4, '#c9c4b5', x, 0.25, z - 2); bloc(4, 0.55, 3, '#4fb3d9', x, 0.3, z - 2); bloc(0.5, 2, 0.5, '#cfeaf5', x, 1, z - 2);
+    obstacles.push({ x1: x - 2.5, x2: x + 2.5, z1: z - 4, z2: z }); }
+  else if (type === 1) [-3, 0, 3].forEach((dx, k) => bloc(0.3, 1.5 + k, 0.3, ['#e63946', '#f4b942', '#27496d'][k], x + dx, 0.7, z - 2));
+  else for (let k = -4; k <= 4; k += 1) bloc(0.5, 0.5, 0.5, ['#e86a92', '#f4d35e', '#ffffff'][(k + 4) % 3], x + k, 0.3, z - 2);
+  [-2, 2].forEach(dx => bloc(1.8, 0.5, 0.6, '#7a5236', x + dx, 0.45, z + 1.4));
+}));
+// ---------- habitants et progression ----------
+partie.xp = partie.xp || 0;
+partie.niveau = partie.niveau || 1;
+partie.amis = partie.amis || {};
+missions.push(['Discute avec un habitant', 'Discuter', 25], ['Livre un colis pour un voisin', 'Livraison', 40],
+  ['Cuisine un repas chez toi', 'Cuisiner', 30], ['Offre un repas à un habitant', 'Offrir', 40], ['Aménage un meuble chez toi', 'Placer ici', 60]);
+function avancer(texte) {
+  const m = missions[partie.mission];
+  if (m && texte.startsWith(m[1])) { partie.argent += m[2]; partie.xp += 40; partie.mission++; annoncer(`Mission réussie : +${m[2]} €`); }
+}
+let finAvis = 0;
+function annoncer(texte) {
+  const a = document.getElementById('avis');
+  a.textContent = texte; a.style.display = 'block';
+  clearTimeout(finAvis);
+  finAvis = setTimeout(() => a.style.display = 'none', 3000);
+}
+const phrases = ['Belle journée au bord de la mer !', 'Tu as vu le nouveau parc ?', 'La boulangerie sent bon ce matin.', 'Je promène mes idées.', 'Bienvenue dans le quartier !'];
+const habitants = ['Léa', 'Hugo', 'Inès', 'Malik', 'Chloé', 'Tom', 'Sarah', 'Noé', 'Emma', 'Yanis', 'Jade', 'Louis', 'Nina', 'Adam', 'Zoé', 'Paul', 'Lina', 'Enzo'].map((nom, i) => {
+  const g = new THREE.Group();
+  bloc(0.75, 0.9, 0.42, ['#e76f51', '#457b9d', '#8e5ea2', '#e0a100', '#d6577a', '#4c8c4a'][i % 6], 0, 1.25, 0, g);
+  bloc(0.52, 0.52, 0.52, ['#f0c39b', '#c98f65', '#8d5a3b'][i % 3], 0, 2, 0, g);
+  bloc(0.58, 0.2, 0.58, ['#2b1d14', '#c9a227', '#7a3b1d'][i % 3], 0, 2.33, 0, g);
+  [-0.18, 0.18].forEach(x => bloc(0.28, 0.8, 0.32, '#33415c', x, 0.4, 0, g));
+  g.position.set(-115 + (i * 47) % 230, 0, [6.5, -6.5, -34, -46, -74, -86][i % 6]);
+  scene.add(g);
+  const h = { nom, g, sens: i % 2 ? 1 : -1, dit: phrases[i % phrases.length] };
+  panneaux[nom] = { html: () => `« ${h.dit} »<br>Amitié : ${partie.amis[nom] || 0} / 10`, choix: () => [
+    ['Discuter', () => { h.dit = phrases[Math.floor(Math.random() * phrases.length)]; lier(nom, 1); gagne('Social', 20); minutes += 15; }],
+    ['Offrir un repas', () => { if (partie.repas) { partie.repas--; lier(nom, 2); h.dit = 'Merci, c’est adorable !'; } else h.dit = 'Tu n’as pas de repas sur toi.'; }],
+    ['Proposer ton aide', () => {
+      if (partie.colis) { h.dit = 'Termine d’abord ta livraison.'; return; }
+      partie.colis = ['Boulangerie', 'Banque', 'École', 'Supérette', 'Animalerie'][Math.floor(Math.random() * 5)];
+      h.dit = `Peux-tu porter ce colis devant : ${partie.colis} ?`;
+    }]] };
+  return h;
+});
+const lier = (nom, n) => partie.amis[nom] = Math.min(10, (partie.amis[nom] || 0) + n);
+const voisinProche = () => habitants.find(h => h.g.position.distanceTo(joueur.position) < 2.5);
+function animer(dt) {
+  habitants.forEach(h => {
+    if (ouvert === h.nom) return h.g.lookAt(joueur.position);
+    const p = h.g.position;
+    p.x += h.sens * 1.8 * dt;
+    if (Math.abs(p.x) > 122) { h.sens = -Math.sign(p.x); p.x = -h.sens * 122; }
+    h.g.rotation.y = h.sens * Math.PI / 2;
+  });
+  const ou = auVolant ? voiture.position : joueur.position;
+  if (partie.colis && !dedans && lieux.some(l => l.nom === partie.colis && Math.hypot(l.x - ou.x, l.z - ou.z) < 5)) {
+    partie.colis = null; partie.argent += 35; partie.xp += 30;
+    annoncer('Colis livré : +35 €'); avancer('Livraison');
+  }
+  const niveau = 1 + Math.floor(partie.xp / 100);
+  if (niveau > partie.niveau) { partie.niveau = niveau; partie.argent += 50; annoncer(`Niveau ${niveau} ! Prime de 50 €`); }
+}
+
+function grandeCarte() {
+  const g = document.getElementById('grande').getContext('2d'), k = 1.11;
+  const rect = (x, z, w, h, c) => { g.fillStyle = c; g.fillRect((x + 135) * k, (z + 150) * k, w * k, h * k); };
+  dessinerPlan(g, rect);
+  g.fillStyle = '#fff'; g.font = '7px sans-serif'; g.textAlign = 'center';
+  lieux.forEach((l, i) => g.fillText(l.nom, (l.x + 135) * k, (l.z + 150) * k + (i % 2 ? 8 : -5)));
+  const moi = dedans ? retour : auVolant ? voiture.position : joueur.position;
+  rect(voiture.position.x - 2, voiture.position.z - 2, 4, 4, '#e63946');
+  rect(moi.x - 1.5, moi.z - 1.5, 3, 3, '#ffd60a');
+}
+function ouvrir(nom) {
+  if (nom !== ouvert) effacer = false;
+  fermer();
+  ouvert = nom;
+  const p = panneaux[nom];
+  menu.innerHTML = `<h3>${nom}</h3><div>${p ? p.html() : info()}</div>`;
+  [...(p ? p.choix() : actions[nom]), ['Fermer (B)', fermer]].forEach(([texte, faire], i) => {
+    const bouton = document.createElement('button');
+    bouton.textContent = texte;
+    bouton.onclick = () => {
+      const avant = JSON.stringify([partie, minutes]);
+      faire();
+      if (!partie || !ouvert) return;
+      if (avant !== JSON.stringify([partie, minutes])) {
+        if (['Discuter', 'Offrir', 'Travailler', 'Cuisiner', 'Faire des', 'Écrire', 'Suivre'].some(t => texte.startsWith(t))) partie.xp += 8;
+        avancer(texte);
+      }
+      ouvrir(nom);
+      const liste = menu.querySelectorAll('button');
+      (liste[i] || liste[0]).focus();
+    };
+    menu.appendChild(bouton);
+  });
+  menu.style.display = 'block';
+  const icone = document.querySelector(`#dock [title="${nom}"]`);
+  if (icone) icone.classList.add('actif');
+  if (nom === 'Carte') grandeCarte();
+  menu.querySelector('button').focus();
+}
+const icones = {
+  'Inventaire': '<path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  'Compétences': '<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.200-5.6 3.2 1.3-6.2L3 9.5l6.300-.7z"/>',
+  'Besoins': '<path d="M12 21S3 15 3 8.5a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1C21 15 12 21 12 21z"/>',
+  'Histoire': '<path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zv14"/>',
+  'Carte': '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
+  'Téléphone': '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  'Paramètres': '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
+};
+for (const [nom, dessin] of Object.entries(icones)) {
+  const b = document.createElement('button');
+  b.title = nom;
+  b.setAttribute('aria-label', nom);
+  b.innerHTML = `<svg viewBox="0 0 24 24">${dessin}</svg>`;
+  b.onclick = () => ouvert === nom ? fermer() : ouvrir(nom);
+  document.getElementById('dock').appendChild(b);
+}
+addEventListener('keydown', e => { if (e.code === 'Escape') fermer(); });
+function vie(c, dt) {
+  const appui = i => !!(c.gp && c.gp.buttons[i] && c.gp.buttons[i].pressed);
+  const stick = c.gp ? c.gp.axes[1] : 0;
+  const etat = [appui(0), appui(1), appui(12) || stick < -0.6, appui(13) || stick > 0.6, appui(4), appui(5)];
+  const nouveau = etat.map((v, i) => v && !boutonsAvant[i]);
+  boutonsAvant = etat;
+  if (nouveau[4] || nouveau[5]) {
+    const noms = Object.keys(icones), i = noms.indexOf(ouvert);
+    ouvrir(noms[i < 0 ? 0 : (i + (nouveau[5] ? 1 : noms.length - 1)) % noms.length]);
+  }
+  if (ouvert) {
+    const liste = [...menu.querySelectorAll('button')];
+    let i = Math.max(0, liste.indexOf(document.activeElement));
+    if (nouveau[2] || nouveau[3]) liste[(i + (nouveau[3] ? 1 : liste.length - 1)) % liste.length].focus();
+    if (nouveau[0]) liste[i].click();
+    if (nouveau[1]) fermer();
+    c.x = c.y = c.camX = c.gaz = c.frein = 0;
+    actionAvant = c.action;
+  } else if (c.action && !actionAvant && !auVolant) {
+    if (dedans) {
+      if (joueur.position.z > 4) sortir();
+      else if (dedans === 'Ta maison' || joueur.position.z < 0) ouvrir(dedans);
+      actionAvant = c.action;
+      return;
+    }
+    const v = voisinProche();
+    if (v) { ouvrir(v.nom); actionAvant = c.action; return; }
+    const l = lieux.find(l => Math.hypot(l.x - joueur.position.x, l.z - joueur.position.z) < 3);
+    if (l) { entrer(l); actionAvant = c.action; }
+  }
+  if (auVolant) partie.essence = Math.max(0, partie.essence - Math.abs(vitesse) * dt * 0.06);
+  if (!partie.essence) { c.gaz = 0; if (vitesse <= 0) c.frein = 0; }
+  const baisse = { Toilettes: 0.25, Propreté: 0.15, Sommeil: 0.12, Faim: 0.22, Loisirs: 0.18, Social: 0.14 };
+  if (!ouvert) for (const k in baisse) partie.b[k] = Math.max(0, partie.b[k] - baisse[k] * dt);
+  minuterie -= dt;
+  if (minuterie > 0) return;
+  minuterie = 0.5;
+  document.getElementById('argent').textContent = partie.argent + ' €';
+  document.getElementById('besoins').innerHTML = Object.entries(partie.b).map(([k, v]) =>
+    `${k}<i style="width:${v}%;${v < 25 ? 'background:#ff5252' : ''}"></i>`).join('') +
+    `Essence<i style="width:${partie.essence}%;background:#ffc14d"></i>`;
+  document.querySelector('#dock [title="Besoins"]').classList.toggle('alerte', Object.values(partie.b).some(v => v < 25));
+  try { localStorage.setItem('rivelive', JSON.stringify(partie)); } catch (e) {}
+}
+
+function boucle() {
+  requestAnimationFrame(boucle);
+  const dt = Math.min(horloge.getDelta(), 0.05);
+  const c = entrees();
+  vie(c, dt);
+  animer(dt);
+  if (dedans) { angleCam = Math.PI; c.camX = 0; }
+
+  if (c.action && !actionAvant) {
+    if (auVolant && Math.abs(vitesse) < 2) {
+      const p = voiture.position;
+      const cote = [1, -1].map(s => [p.x + Math.cos(cap) * 2.2 * s, p.z - Math.sin(cap) * 2.2 * s])
+        .find(([x, z]) => libre(x, z, 0.5));
+      if (cote) { joueur.position.set(cote[0], 0, cote[1]); joueur.visible = true; auVolant = false; vitesse = 0; }
+    } else if (!auVolant && joueur.position.distanceTo(voiture.position) < 4) {
+      auVolant = true; joueur.visible = false;
+    }
+  }
+  actionAvant = c.action;
+  tactile.action = 0;
+
+  if (auVolant) {
+    vitesse += (c.gaz * 16 - c.frein * 22) * dt;
+    vitesse *= 1 - 0.6 * dt;
+    vitesse = Math.max(-7, Math.min(24, vitesse));
+    cap -= Math.max(-1, Math.min(1, c.x)) * 2 * dt * Math.max(-1, Math.min(1, vitesse / 6));
+    const nx = voiture.position.x + Math.sin(cap) * vitesse * dt;
+    const nz = voiture.position.z + Math.cos(cap) * vitesse * dt;
+    if (libre(nx, nz, 1.8)) voiture.position.set(nx, 0, nz);
+    else {
+      if (Math.abs(vitesse) > 6 && c.gp && c.gp.vibrationActuator)
+        c.gp.vibrationActuator.playEffect('dual-rumble', { duration: 200, strongMagnitude: 0.8, weakMagnitude: 0.4 }).catch(() => {});
+      vitesse *= -0.25;
+    }
+    voiture.rotation.y = cap;
+    // la caméra revient derrière la voiture
+    if (!c.camX && doigtCam === null) angleCam += Math.atan2(Math.sin(cap - angleCam), Math.cos(cap - angleCam)) * 3 * dt;
+  } else {
+    const force = Math.min(1, Math.hypot(c.x, c.y));
+    if (force) {
+      const dir = Math.atan2(Math.sin(angleCam) * -c.y - Math.cos(angleCam) * c.x,
+                             Math.cos(angleCam) * -c.y + Math.sin(angleCam) * c.x);
+      const d = force * (c.courir ? 11 + partie.niv.Musculation / 20 + (partie.stock.Baskets || 0) * 3 : 6) * dt;
+      const p = joueur.position;
+      const nx = p.x + Math.sin(dir) * d, nz = p.z + Math.cos(dir) * d;
+      if (libre(nx, p.z, 0.5)) p.x = nx;
+      if (libre(p.x, nz, 0.5)) p.z = nz;
+      joueur.rotation.y = dir;
+      pas += d * 2.5;
+    }
+    jambes.forEach((j, i) => j.position.z = force ? Math.sin(pas + i * Math.PI) * 0.25 : 0);
+  }
+  angleCam -= c.camX * 2.5 * dt;
+
+  const sujet = auVolant ? voiture.position : joueur.position;
+  const recul = auVolant ? 11 : 7;
+  camera.position.set(sujet.x - Math.sin(angleCam) * recul, auVolant ? 5 : 4, sujet.z - Math.cos(angleCam) * recul);
+  cible.set(sujet.x, 1.8, sujet.z);
+  soleil.position.set(sujet.x + 50, 45, sujet.z + 35);
+  soleil.target.position.copy(sujet);
+  soleil.target.updateMatrixWorld();
+  camera.lookAt(cible);
+
+  const proche = lieux.find(l => Math.hypot(l.x - sujet.x, l.z - sujet.z) < 4);
+  const presVoiture = !auVolant && joueur.position.distanceTo(voiture.position) < 4 && !proche;
+  const message = presVoiture ? 'Y : monter dans ta voiture' : proche ? 'Y : entrer (' + proche.nom + ')' : '';
+  panneau.textContent = message;
+  panneau.style.display = message ? 'block' : 'none';
+
+  minutes = (minutes + dt) % 1440;
+  document.getElementById('heure').textContent =
+    String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(Math.floor(minutes % 60)).padStart(2, '0');
+  document.getElementById('vitesse').textContent = auVolant ? Math.round(Math.abs(vitesse) * 4) + ' km/h' : '';
+  if (!dedans && !auVolant && voisinProche()) {
+    panneau.textContent = 'Y : parler à ' + voisinProche().nom;
+    panneau.style.display = 'block';
+  }
+  carte(dedans ? retour : sujet);
+  document.getElementById('radar').style.visibility = dedans ? 'hidden' : '';
+  if (dedans) {
+    camera.position.set(600, 11, 13);
+    camera.lookAt(600, 0.5, -1);
+    panneau.textContent = joueur.position.z > 4 ? 'Y : sortir' : dedans === 'Ta maison' || joueur.position.z < 0 ? `Y : agir (${dedans})` : dedans;
+    panneau.style.display = 'block';
+  }
+  const ecart = joueur.position.distanceTo(chien.position);
+  if (ecart > 30) chien.position.copy(joueur.position);
+  else if (ecart > 2) { chien.lookAt(joueur.position); chien.position.lerp(joueur.position, Math.min(1, dt * 2)); }
+  renderer.render(scene, camera);
+}
+scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+boucle();
+</script>
+</body>
+</html>
