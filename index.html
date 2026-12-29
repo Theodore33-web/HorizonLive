@@ -92,6 +92,20 @@
   @keyframes rebond{to{transform:translateY(-18px) scale(1.15)}}
   @keyframes monte{to{transform:translateY(-75vh);opacity:0}}
   @keyframes tombe{to{transform:translateY(100vh);opacity:.2}}
+  #menu{width:min(440px,92vw);padding:14px 16px;box-shadow:0 18px 50px #0009}
+  #menu h3{border-bottom:1px solid #fff3;padding-bottom:8px}
+  #menu button{background:#ffffff14;border:1px solid #fff2;border-radius:12px;text-align:left;padding:10px 14px}
+  #menu.grille button{display:inline-block;width:48%;margin:1%;vertical-align:top;font-size:12px}
+  #accueil #aideAccueil{display:none}
+  body.ordinateur #accueil #aideAccueil{display:block}
+  #menu.tel{width:min(300px,88vw);height:min(540px,86vh);box-sizing:border-box;border:9px solid #05070d;border-radius:38px;background:linear-gradient(160deg,#3b5b92,#8e5ea2 55%,#e8a57c);padding:8px 12px 14px;text-align:center}
+  #menu.tel h3{display:none}
+  #menu.tel .barre{display:flex;justify-content:space-between;font-size:12px;font-weight:bold;margin:2px 10px 6px}
+  #menu.tel .note{font-size:11px;background:#0005;border-radius:12px;padding:7px 9px;margin-bottom:8px}
+  #menu.tel button{display:inline-block;width:31%;margin:1%;padding:0;background:none;border:0;text-align:center;font-size:10px;line-height:1.2;vertical-align:top;min-height:80px}
+  #menu.tel button::before{content:attr(data-i);display:flex;align-items:center;justify-content:center;width:50px;height:50px;margin:0 auto 4px;border-radius:14px;background:#fff;font-size:27px;box-shadow:0 3px 8px #0005}
+  #menu.tel button:focus{background:none;color:#fff}
+  #menu.tel button:focus::before{outline:3px solid #ffd60a}
 </style>
 </head>
 <body>
@@ -106,8 +120,9 @@ Stick gauche : marcher / tourner le volant<br>Stick droit : caméra<br>A : couri
 <nav id="dock"></nav>
 <div id="accueil"><h1>HorizonLive</h1><p>Ta nouvelle vie au bord de la mer</p>
 <button id="jouer">Jouer</button>
-<p>Stick ou ZQSD : bouger. Y ou E : agir. LB / RB : menus. A : valider. B : fermer ou sortir.</p></div>
-<button id="sortie">Sortir (B)</button>
+<button id="mode"></button>
+<p id="aideAccueil">Stick ou ZQSD : bouger. E : agir. Maj : courir. Entrée : valider. Échap : fermer.</p></div>
+<button id="sortie">Sortir</button>
 <div class="box" id="avis"></div>
 <div class="box" id="objectif"></div>
 <div class="box" id="chapitre"></div>
@@ -160,15 +175,30 @@ function bloc(w, h, d, couleur, x, y, z, parent = scene) {
 }
 const obstacles = [];
 const lieux = [];
+const vague = x => 3.5 * Math.sin(x / 24), vagueZ = z => 2.5 * Math.sin(z / 19);
+const ronds = [[-45, -40], [45, -40], [-45, -80], [45, -80], [0, -120]].map(([x, z]) => ({ x: x + vagueZ(z), z: z + vague(x) }));
 
 // Sol, routes, quai, plage et mer
 bloc(264, 1, 165, '#b9b7a4', 0, -0.5, -65.5);
 const routesX = [0, -40, -80, -120], routesZ = [-90, -45, 0, 45, 90];
 routesX.forEach(z => {
-  bloc(262, 0.1, 10, '#4a4e57', 0, 0.02, z);
-  for (let x = -128; x < 128; x += 8) bloc(3, 0.12, 0.25, '#ffffff', x, 0.03, z);
+  for (let x = -128; x < 130; x += 5) {
+    const m = bloc(5.6, 0.1, 10, '#4a4e57', x, 0.02, z + vague(x));
+    m.rotation.y = -Math.atan(3.5 / 24 * Math.cos(x / 24));
+    if (x % 2) bloc(2.5, 0.13, 0.25, '#ffffff', x, 0.03, z + vague(x)).rotation.y = m.rotation.y;
+  }
 });
-routesZ.forEach(x => bloc(8, 0.11, 155, '#4a4e57', x, 0.025, -72));
+routesZ.forEach(x => {
+  for (let z = -148; z < 4; z += 5) bloc(8, 0.11, 5.6, '#4a4e57', x + vagueZ(z), 0.025, z).rotation.y = Math.atan(2.5 / 19 * Math.cos(z / 19));
+});
+ronds.forEach(c => {
+  [[9, 0.14, '#4a4e57'], [3.4, 0.5, '#d8d3c4'], [2.8, 0.7, '#5c9a4a']].forEach(([rayon, h, couleur]) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rayon, rayon, h, 28), mat(couleur));
+    m.position.set(c.x, h / 2, c.z); scene.add(m);
+  });
+  bloc(0.5, 3, 0.5, '#f4b942', c.x, 2, c.z);
+  obstacles.push({ x1: c.x - 2.8, x2: c.x + 2.8, z1: c.z - 2.8, z2: c.z + 2.8, arbre: true });
+});
 bloc(264, 0.2, 10, '#d8c7a0', 0, 0.05, 13);
 bloc(264, 0.8, 12, '#f1dda3', 0, -0.45, 24);
 bloc(520, 0.5, 200, '#2a8fbd', 0, -0.5, 129);
@@ -195,6 +225,17 @@ function pignon(w, h, d, couleur, x, y, z) {
   scene.add(m);
 }
 function batiment(nom, x, z, store) {
+  z += vague(x);
+  if (nom === 'Station-service') {
+    bloc(14, 0.1, 13, '#9aa0a8', x, 0.06, z + 3);
+    bloc(12, 0.5, 7, '#e63946', x, 4.6, z + 4); bloc(12.2, 0.15, 7.2, '#ffffff', x, 4.3, z + 4);
+    [-5, 5].forEach(dx => bloc(0.4, 4.4, 0.4, '#dddddd', x + dx, 2.2, z + 4));
+    [-2.5, 2.5].forEach(dx => { bloc(0.9, 1.8, 0.6, '#f4b942', x + dx, 0.9, z + 4); bloc(0.6, 0.4, 0.62, '#111111', x + dx, 1.4, z + 4);
+      obstacles.push({ x1: x + dx - 0.5, x2: x + dx + 0.5, z1: z + 3.7, z2: z + 4.3 }); });
+    const e = enseigne('Station-service'); e.position.set(x, 5.3, z + 7.6); scene.add(e);
+    lieux.push({ nom, x, z: z + 4 });
+    return;
+  }
   const style = lieux.length % 3;
   bloc(9, 8, 10, ['#e8d3a2', '#d9a679', '#e9e6dc'][style], x, 4, z);
   bloc(9.4, 0.35, 10.4, '#f6e9c6', x, 3.9, z);
@@ -226,10 +267,10 @@ batiment('Ta maison', -62, -13, '#2f7d6d');
 [['Tatouage', '#333344'], ['Animalerie', '#4c8c4a'], ['Meubles', '#a0673f'],
  ['École', '#c0392b'], ['Automobiles', '#27496d'], ['Station-service', '#e0a100']]
   .forEach(([n, c], i) => batiment(n, [-33, -22.5, -12, 12, 22.5, 33][i], -53, c));
-[38, 30].forEach(x => bloc(0.8, 1.8, 0.6, '#e63946', x, 0.9, -46.5)); // pompes à essence
 
 // 24 maisons, quatre styles
 function maison(x, z, n) {
+  z += vague(x);
   const murs = ['#f2e3c6', '#e7a977', '#a9c6d9', '#f4f1ea', '#cdd8a5', '#d98d86'][n % 6];
   const toit = ['#9c4a3c', '#55616f', '#7a4b32'][n % 3];
   const type = n % 4, h = [4, 6.5, 3.4, 5][type], w = [8, 7, 10, 8][type];
@@ -292,9 +333,8 @@ addEventListener('keyup', e => touches[e.code] = false);
 const zoneMorte = v => Math.abs(v) < 0.18 ? 0 : v;
 
 const tactile = { x: 0, y: 0, gaz: 0, frein: 0, courir: 0, action: 0 };
-if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('tactile');
 const lacher = () => Object.keys(tactile).forEach(k => tactile[k] = 0);
-document.getElementById('option').onclick = () => { document.body.classList.toggle('tactile'); lacher(); };
+document.getElementById('option').onclick = () => { const on = document.body.classList.toggle('tactile'); lacher(); try { localStorage.setItem('rl-tactile', on ? '1' : '0'); } catch (e) {} };
 document.querySelectorAll('.t').forEach(b => {
   const k = b.dataset.k;
   b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); tactile[k] = 1; };
@@ -347,8 +387,9 @@ function dessinerPlan(g, rect) {
   rect(-132, 8, 264, 10, '#3a414c');
   rect(-135, 18, 270, 12, '#b8a57e');
   rect(-135, 30, 270, 90, '#1d4466');
-  routesX.forEach(z => rect(-131, z - 5, 262, 10, '#7d8694'));
-  routesZ.forEach(x => rect(x - 4, -148, 8, 153, '#7d8694'));
+  routesX.forEach(z => { for (let x = -131; x < 131; x += 4) rect(x, z + vague(x) - 5, 4.4, 10, '#7d8694'); });
+  routesZ.forEach(x => { for (let z = -148; z < 5; z += 4) rect(x + vagueZ(z) - 4, z, 8, 4.4, '#7d8694'); });
+  ronds.forEach(c => { rect(c.x - 8, c.z - 8, 16, 16, '#7d8694'); rect(c.x - 3, c.z - 3, 6, 6, '#5c9a4a'); });
   parcs.forEach(q => rect(q.x - q.w / 2, q.z - q.p / 2, q.w, q.p, '#34503a'));
   habitants.forEach(h => rect(h.g.position.x - 1, h.g.position.z - 1, 2, 2, '#c084fc'));
   const m = but();
@@ -407,7 +448,7 @@ const actions = {
 };
 const menu = document.getElementById('menu');
 let ouvert = null, boutonsAvant = [], minuterie = 0;
-const info = () => `${ouvert}<br>${partie.argent} €, ${partie.repas} repas en stock, essence ${Math.round(partie.essence)} %`;
+const info = () => `Porte-monnaie : ${partie.argent} €`;
 function fermer() {
   ouvert = null; menu.style.display = 'none';
   document.body.classList.remove('menuouvert');
@@ -430,7 +471,7 @@ const panneaux = {
       return m ? `Chapitre ${partie.mission < 6 ? "1 : s'installer" : partie.mission < 11 ? '2 : la vie de quartier' : partie.mission < 17 ? '3 : la fête' : partie.mission < 22 ? '4 : la grande ville' : '5 : maire d’un jour'}<br>Niveau ${partie.niveau}, ${partie.xp} XP${partie.colis ? '<br>Colis à livrer : ' + partie.colis : ''}<br><br>Mission ${partie.mission + 1} sur ${missions.length}<br><b>${m[0]}</b><br>Récompense : ${m[2]} €`
         : `Tu fais partie du quartier ! Niveau ${partie.niveau}. Toutes les missions sont terminées.`;
     }, choix: () => [] },
-  'Carte': { html: () => '<canvas id="grande" width="900" height="600"></canvas><br>Point jaune : toi. Point rouge : ta voiture.', choix: () => [] },
+  'Carte': { html: () => '<canvas id="grande" width="900" height="600"></canvas><br>Carré jaune : toi. Carré rouge : ta voiture. Rose : objectif.<br><small>' + Object.entries(iconesLieux).map(([n, i]) => `${i} ${n}`).join(' · ') + '</small>', choix: () => [] },
   'Téléphone': { html: () => `${partie.argent} €, ${partie.repas} repas en stock`, choix: () => [
       ['Appeler un ami', () => { gagne('Social', 35); minutes += 15; }],
       ['Jouer sur le téléphone', () => { gagne('Loisirs', 15); minutes += 20; }],
@@ -516,7 +557,7 @@ function station(nom, x, z, liste, formes) {
   panneaux[nom] = { html: () => info(), choix: () => panneaux['Ta maison'].choix().filter(a => liste.some(t => a[0].startsWith(t))) };
 }
 function mur(x1, x2, z1, z2) {
-  bloc(x2 - x1, 1.8, z2 - z1, partie.mur || '#f2e3c6', (x1 + x2) / 2, 0.9, (z1 + z2) / 2, salle);
+  bloc(x2 - x1, 3, z2 - z1, partie.mur || '#f2e3c6', (x1 + x2) / 2, 1.5, (z1 + z2) / 2, salle);
   murs.push([x1, x2, z1, z2]);
 }
 function logement() {
@@ -567,6 +608,7 @@ function entrer(l) {
   transition();
   document.getElementById('sortie').style.display = 'block';
   dedans = l.nom;
+  angleCam = Math.PI;
   retour = joueur.position.clone();
   amenager(l.nom);
   joueur.position.set(600, 0, l.nom === 'Ta maison' ? 7 : 3.5);
@@ -637,7 +679,8 @@ habiller();
 
 // ---------- parcs ----------
 const parcs = [];
-[[-27, 14], [-67.5, 13], [-108, 12], [-143, 8]].forEach(([z, p], j) => [-112, -67, -22, 22, 67, 112].forEach((x, i) => {
+[[-27, 14], [-67.5, 13], [-108, 12], [-143, 8]].forEach(([zb, p], j) => [-112, -67, -22, 22, 67, 112].forEach((x, i) => {
+  const z = zb + vague(x);
   parcs.push({ x, z, w: 32, p });
   bloc(32, 0.12, p, '#74a355', x, 0.04, z);
   bloc(32, 0.14, 1.4, '#d8c7a0', x, 0.05, z);
@@ -830,11 +873,16 @@ function ajouterAuto(horizontal, route, sens, depart, couleur) {
   bloc(2, 0.7, 4, couleur, 0, 0.8, 0, g);
   bloc(1.8, 0.7, 2, '#a8dadc', 0, 1.45, -0.2, g);
   [[-1, 1.3], [1, 1.3], [-1, -1.3], [1, -1.3]].forEach(([x, z]) => bloc(0.4, 0.8, 0.8, '#1b1b1f', x, 0.4, z, g));
-  if (horizontal) g.position.set(depart, 0, route + sens * 2.5);
-  else g.position.set(route - sens * 2, 0, depart);
-  g.rotation.y = horizontal ? sens * Math.PI / 2 : sens > 0 ? 0 : Math.PI;
   scene.add(g);
-  trafic.push({ g, horizontal, sens, vit: 7 + Math.random() * 4 });
+  const t = { g, horizontal, route, sens, u: depart, vit: 7 + Math.random() * 4 };
+  g.position.set(...voie(t, depart));
+  trafic.push(t);
+}
+// point de la voie de droite, qui contourne les ronds-points
+function voie(t, u) {
+  let x = t.horizontal ? u : t.route + vagueZ(u) - t.sens * 2, z = t.horizontal ? t.route + vague(u) + t.sens * 2.5 : u;
+  ronds.forEach(c => { const d = Math.hypot(x - c.x, z - c.z); if (d < 6 && d > 0.01) { x = c.x + (x - c.x) * 6 / d; z = c.z + (z - c.z) * 6 / d; } });
+  return [x, 0, z];
 }
 const peintures = ['#457b9d', '#f4f1ea', '#e0a100', '#2a9d8f', '#6d597a', '#333d4d'];
 routesX.forEach((z, i) => [1, -1].forEach((sens, k) => ajouterAuto(true, z, sens, -100 + i * 55 + k * 30, peintures[(i * 2 + k) % 6])));
@@ -847,9 +895,12 @@ function rouler(dt) {
     const bouchon = trafic.some(o => o !== t && gene(o.g.position));
     t.attente = bouchon ? (t.attente || 0) + dt : 0;
     if (gens.some(gene) || (bouchon && t.attente < 3)) return;
-    p.x += dx * t.vit * dt; p.z += dz * t.vit * dt;
-    if (t.horizontal && Math.abs(p.x) > 128) p.x = -t.sens * 128;
-    if (!t.horizontal && (p.z > 2 || p.z < -145)) p.z = t.sens > 0 ? -145 : 2;
+    t.u += t.sens * t.vit * dt;
+    if (t.horizontal && Math.abs(t.u) > 128) t.u = -t.sens * 128;
+    if (!t.horizontal && (t.u > 2 || t.u < -145)) t.u = t.sens > 0 ? -145 : 2;
+    const [nx, , nz] = voie(t, t.u);
+    if (Math.hypot(nx - p.x, nz - p.z) < 20) t.g.rotation.y = Math.atan2(nx - p.x, nz - p.z);
+    p.set(nx, 0, nz);
   });
 }
 // ---------- 20 métiers : nom, étapes, paie, voiture, compétence ----------
@@ -993,7 +1044,7 @@ function ambianceSonore(dt) {
   if (z > -30) bip(70, 2.5, 0.05, 'triangle');
 }
 actions['Station-service'][0][1] = () => {
-  if ((retour || joueur.position).distanceTo(voiture.position) >= 15) return annoncer('Gare ta voiture près de la station');
+  if ((dedans ? retour : joueur.position).distanceTo(voiture.position) >= 15) return annoncer('Gare ta voiture près de la station');
   if (payer(30)) partie.essence = 100;
 };
 // klaxon : touche H ou bouton X de la manette
@@ -1053,13 +1104,217 @@ function animerPose() {
   if (pose.type === 'sport') { brasG.rotation.x = brasD.rotation.x = -1.4 + Math.sin(t) * 1.2; joueur.position.y = Math.abs(Math.sin(t / 2)) * 0.25; }
 }
 
+// ---------- catalogues ----------
+partie.garde = partie.garde || {};
+const vivres = 'Pain 2,Baguette 1,Lait 2,Œufs 3,Beurre 3,Fromage 5,Yaourts 3,Pommes 3,Bananes 2,Oranges 3,Fraises 4,Tomates 3,Salade 2,Carottes 2,Pommes de terre 3,Oignons 2,Riz 2,Pâtes 2,Semoule 2,Céréales 4,Confiture 3,Miel 5,Chocolat 2,Biscuits 2,Glace 5,Pizza 6,Quiche 5,Soupe 3,Poulet 8,Poisson 9,Jambon 4,Jus de fruits 3,Eau minérale 1,Thé 3,Café 4,Sandwich 4'.split(',').map(t => { const m = t.match(/(.+) (\d+)$/); return [m[1], +m[2]]; });
+actions['Supérette'] = [actions['Supérette'][0], ...vivres.map(([n, p]) => [`${n} (${p} €)`, () => { if (payer(p)) partie.garde[n] = (partie.garde[n] || 0) + 1; }])];
+panneaux['Ta maison'].choix = (base => () => [...base(), ...vivres.filter(v => partie.garde[v[0]]).map(([n, p]) => [`Manger : ${n} (${partie.garde[n]})`, () => {
+  partie.garde[n]--; passer(10, ['Faim']); gagne('Faim', 8 + p * 5 + partie.niv.Cuisine / 10); }])])(panneaux['Ta maison'].choix);
+const couleurs = [['rouge', '#d62839'], ['bleu', '#2563eb'], ['noir', '#222222'], ['blanc', '#f5f5f5'], ['vert', '#2f855a'], ['jaune', '#f4c430']];
+const gamme = (modelesV, cle) => modelesV.flatMap(([n, p]) => couleurs.map(([c, hex]) => [`${n} ${c} (${p} €)`, () => { if (payer(p)) { partie.look[cle] = hex; habiller(); } }]));
+actions['Vêtements'] = [...gamme([['T-shirt', 12], ['Chemise', 22], ['Pull', 28], ['Veste', 45]], 'haut'), ...gamme([['Jean', 35], ['Short', 18]], 'bas')];
+actions['Chaussures'] = [actions['Chaussures'][0], ...gamme([['Baskets', 40], ['Bottes', 60], ['Sandales', 20], ['Mocassins', 50], ['Ville', 55]], 'pieds')];
+// coupes : [nom, largeur, hauteur, décalage vertical, profondeur]
+const coupes = [['Courte', 1, 1, 0, 1], ['Rasée', 0.95, 0.35, -0.06, 0.95], ['Crête', 0.3, 2.4, 0.1, 1], ['Afro', 1.5, 2.8, 0.08, 1.4], ['Carré', 1.2, 2, -0.12, 0.9], ['Longue', 1.1, 3.6, -0.3, 0.6], ['Chignon', 0.6, 2.2, 0.15, 0.6], ['Mèche', 1.1, 1.3, 0, 1.5]];
+actions['Coiffeur'] = [...coupes.map(([n], i) => [`Coupe ${n} (18 €)`, () => { if (payer(18)) { partie.look.coupe = i; habiller(); } }]),
+  ...couleurs.map(([c, hex]) => [`Couleur ${c} (15 €)`, () => { if (payer(15)) { partie.look.cheveux = hex; habiller(); } }])];
+const souliers = jambes.map(j => bloc(0.34, 0.16, 0.5, '#222222', 0, -0.34, 0.08, j));
+habiller = (base => () => {
+  base();
+  const k = partie.look;
+  if (k.bas) jambes.forEach(j => j.material.color.set(k.bas));
+  if (k.pieds) souliers.forEach(m => m.material.color.set(k.pieds));
+  const [, l, h, dy, p] = coupes[k.coupe || 0];
+  joueur.children[2].scale.set(l, h, p); joueur.children[2].position.y = 2.35 + dy;
+})(habiller);
+habiller();
+// ---------- boîte aux lettres et factures (tous les 3 jours) ----------
+partie.factures = partie.factures || { Loyer: 0, Électricité: 0, Eau: 0 };
+const bx = -57, bz = -6 + vague(-57);
+bloc(0.15, 1.1, 0.15, '#555555', bx, 0.55, bz); bloc(0.7, 0.5, 0.5, '#f4c430', bx, 1.3, bz);
+lieux.push({ nom: 'Boîte aux lettres', x: bx, z: bz });
+panneaux['Boîte aux lettres'] = { html: () => Object.values(partie.factures).some(v => v) ? 'Factures à régler' : 'Aucune facture. Prochain courrier tous les 3 jours.',
+  choix: () => Object.entries(partie.factures).filter(f => f[1]).map(([n, v]) => [`Payer ${n} (${v} €)`, () => { if (partie.argent >= v) { partie.argent -= v; partie.factures[n] = 0; } }]) };
+function courrier() {
+  const periode = Math.floor(temps / 4320);
+  if (partie.periode === undefined) partie.periode = periode;
+  if (periode <= partie.periode) return;
+  partie.periode = periode;
+  partie.factures.Loyer += 90; partie.factures.Électricité += 30; partie.factures.Eau += 20;
+  annoncer('Tu as du courrier dans ta boîte aux lettres');
+}
+// deux factures impayées : le service est coupé
+panneaux['Ta maison'].choix = (base => () => base().map(([t, f]) => [t, () => {
+  if (partie.factures.Eau >= 40 && t.startsWith('Prendre')) return annoncer('Eau coupée : paie la facture');
+  if (partie.factures.Électricité >= 60 && (t.startsWith('Regarder') || t.startsWith('Cuisiner'))) return annoncer('Électricité coupée : paie la facture');
+  f();
+}]))(panneaux['Ta maison'].choix);
+panneaux['Téléphone'].choix = (base => () => [['Dépannage : panne d’essence (40 €)', () => {
+  if (partie.essence > 20) return annoncer('Il te reste assez d’essence');
+  if (!payer(40)) partie.factures.Loyer += 40;
+  partie.essence = 60; annoncer('Le dépanneur a remis de l’essence');
+}], ...base().filter(a => !a[0].startsWith('Dépanneur'))])(panneaux['Téléphone'].choix);
+panneaux['Paramètres'].choix = (base => () => [['Sauvegarder la partie', () => { sauver(); annoncer('Partie sauvegardée'); }], ...base()])(panneaux['Paramètres'].choix);
+let panne = false;
+function quotidienMaison() {
+  courrier();
+  if (!partie.essence && !panne) annoncer('Panne d’essence : téléphone, puis Dépannage');
+  panne = !partie.essence;
+}
+
+// ---------- restaurant : plusieurs plats par commande [nom, prix, faim] ----------
+const plats = [['Burger', 9, 40], ['Cheeseburger', 10, 45], ['Burger poulet', 10, 42], ['Burger végétarien', 9, 38], ['Frites', 4, 18],
+  ['Nuggets', 6, 22], ['Pizza margherita', 11, 45], ['Salade César', 8, 30], ['Pâtes bolognaise', 12, 48], ['Glace', 4, 10], ['Tarte aux pommes', 5, 14], ['Soda', 3, 4], ['Jus d’orange', 4, 6]];
+const panier = {};
+const commande = () => plats.filter(p => panier[p[0]]);
+const total = () => commande().reduce((t, p) => t + p[1] * panier[p[0]], 0);
+const vider = () => Object.keys(panier).forEach(k => delete panier[k]);
+function servir(emporter) {
+  const prix = total() || 18;
+  const faim = commande().reduce((t, p) => t + p[2] * panier[p[0]], 0) || 80;
+  if (!payer(prix)) return;
+  if (emporter) partie.repas += Math.max(1, Math.round(faim / 50));
+  else { passer(45, ['Faim']); gagne('Faim', faim); gagne('Social', 20); gagne('Loisirs', 10); partie.b.Toilettes = Math.max(0, partie.b.Toilettes - 12); }
+  partie.xp += 6;
+  vider();
+}
+panneaux['Restaurant'] = {
+  html: () => `${info()}<br><b>Ta commande</b><br>${commande().map(p => `${panier[p[0]]} × ${p[0]}`).join('<br>') || 'vide : le menu du jour sera servi'}${total() ? `<br>Total : ${total()} €` : ''}`,
+  choix: () => [
+    [total() ? `Dîner : servir sur place (${total()} €)` : 'Dîner : menu du jour (18 €)', () => servir(false)],
+    ...(total() ? [['Emporter la commande', () => servir(true)], ['Vider la commande', () => { vider(); annoncer('Commande vidée'); }]] : []),
+    ...plats.map(([n, p]) => [`+ ${n} (${p} €)`, () => { panier[n] = (panier[n] || 0) + 1; annoncer(`${n} ajouté`); }])] };
+// ---------- lieux visités, guide et crédits ----------
+partie.vus = partie.vus || {};
+function visiter(nom) {
+  if (partie.vus[nom]) return;
+  partie.vus[nom] = 1; partie.xp += 10;
+  annoncer(`Nouveau lieu découvert : ${nom}`);
+  if (lieux.every(l => partie.vus[l.nom])) { partie.argent += 200; annoncer('Tous les lieux visités : +200 €'); }
+}
+entrer = (base => l => { base(l); visiter(l.nom); })(entrer);
+panneaux['Guide et crédits'] = { choix: () => [], html: () => `<div style="text-align:left;font-size:13px;line-height:1.6">
+  <b>Lieux à visiter (${lieux.filter(l => partie.vus[l.nom]).length} / ${lieux.length})</b><br>${lieux.map(l => (partie.vus[l.nom] ? '✅ ' : '⬜ ') + l.nom).join('<br>')}<br><br>
+  <b>Histoire : ${Math.min(partie.mission, missions.length)} / ${missions.length} missions</b><br>${recits.map(c => `${c[1]} : ${c[2]}`).join('<br>')}<br><br>
+  <b>Fonctionnalités</b><br>6 besoins à satisfaire, ${metiers.length} métiers, ${habitants.length} habitants, ${Object.keys(partie.niv).length} compétences<br>
+  Maison à meubler et à repeindre, factures dans la boîte aux lettres<br>Voiture, station-service, dépannage et taxi<br>Boutiques, coiffeur, restaurant à la carte<br>Téléphone, inventaire, carte, jour et nuit, météo<br><br>
+  ${mode === 'ordinateur' ? '<b>Touches</b><br>ZQSD : bouger. E : agir. Maj : courir, frein à main. H : klaxon. Échap : fermer.<br><br>' : ''}
+  <b>Crédits</b><br>HorizonLive : idée originale de son créateur<br>Code développé avec l’aide de Claude (Anthropic)<br>Affichage 3D : Three.js (licence MIT)</div>` };
+panneaux['Paramètres'].choix = (base => () => [['Guide et crédits', () => { nbAvis++; setTimeout(() => ouvrir('Guide et crédits'), 0); }], ...base()])(panneaux['Paramètres'].choix);
+
+// ---------- mode de commande, paramètres simples, téléphone ----------
+const nomsModes = { manette: '🎮 Manette', ordinateur: '💻 Ordinateur', mobile: '📱 Mobile' };
+let mode = 'manette';
+try { mode = nomsModes[localStorage.getItem('rl-mode')] ? localStorage.getItem('rl-mode') : 'manette'; } catch (e) {}
+function appliquerMode() {
+  Object.keys(nomsModes).forEach(m => document.body.classList.toggle(m, m === mode));
+  document.body.classList.toggle('tactile', mode === 'mobile');
+  document.getElementById('mode').textContent = `Commandes : ${nomsModes[mode]}`;
+  lacher();
+  try { localStorage.setItem('rl-mode', mode); } catch (e) {}
+}
+function changerMode() {
+  const liste = Object.keys(nomsModes);
+  mode = liste[(liste.indexOf(mode) + 1) % liste.length];
+  appliquerMode();
+}
+document.getElementById('mode').onclick = changerMode;
+appliquerMode();
+// les lettres des touches ne s'affichent qu'en mode ordinateur
+function nettoyerIndication() {
+  const e = document.getElementById('lieu'), t = e.textContent || '';
+  if (typeof t !== 'string') return;
+  e.textContent = mode === 'ordinateur' ? t.replace('Y : ', 'E : ') : t.replace('Y : ', '').replace(' (Y)', '');
+}
+panneaux['Paramètres'] = { html: () => '', choix: () => [
+  [`Commandes : ${nomsModes[mode]}`, changerMode],
+  [`Sons : ${partie.audio.sons ? 'oui' : 'non'}`, () => partie.audio.sons = !partie.audio.sons],
+  [`Musique : ${partie.audio.musique ? 'oui' : 'non'}`, () => partie.audio.musique = !partie.audio.musique],
+  ['Plein écran', () => document.documentElement.requestFullscreen && document.documentElement.requestFullscreen()],
+  ['Sauvegarder', () => { sauver(); annoncer('Partie sauvegardée'); }],
+  ['Guide et crédits', () => { nbAvis++; setTimeout(() => ouvrir('Guide et crédits'), 0); }],
+  [effacer ? 'Confirmer : tout effacer' : 'Recommencer', () => {
+    if (!effacer) return effacer = true;
+    try { localStorage.removeItem('rivelive'); } catch (e) {}
+    partie = null; location.reload();
+  }]] };
+// [début de l'action, icône, nom de l'application]
+const applis = [['Dépannage', '🛠️', 'Dépannage'], ['Appeler', '📞', 'Appeler'], ['Jouer', '🎮', 'Jouer'], ['Écouter', '🎵', 'Écouter'],
+  ['Prendre une photo', '📷', 'Prendre une photo'], ['Vendre', '🖼️', 'Vendre photos'], ['Se faire livrer', '🍔', 'Livraison 12 €'],
+  ['Taxi', '🚕', 'Taxi 15 €'], ['Faire livrer', '🚗', 'Ma voiture 20 €'], ['Fermer', '🏠', 'Fermer']];
+panneaux['Téléphone'].html = () => `<div class="barre"><span id="heureTel"></span><span>${partie.argent} € 🔋</span></div>
+  <div class="note">${pleut() ? '🌧️ Pluie' : '☀️ Beau temps'}, ${partie.repas} repas<br>💬 ${missions[partie.mission] ? missions[partie.mission][0] : 'Toutes les missions sont terminées'}</div>`;
+
+const iconesLieux = { 'Ta maison': '🏠', 'Boîte aux lettres': '📬', 'Boulangerie': '🥖', 'Supérette': '🛒', 'Coiffeur': '✂️', 'Vêtements': '👕',
+  'Chaussures': '👟', 'Banque': '🏦', 'Tatouage': '🎨', 'Animalerie': '🐶', 'Meubles': '🛋️', 'École': '🎓', 'Automobiles': '🚘', 'Station-service': '⛽',
+  'Salle de sport': '🏋️', 'Restaurant': '🍔', 'Cinéma': '🎬', 'Bibliothèque': '📚', 'Mairie': '🏛️', 'Agence immobilière': '🔑', 'Garage': '🔧' };
+// l'heure du téléphone avance tant qu'il est ouvert
+function heureTelephone() {
+  const e = ouvert === 'Téléphone' && document.getElementById('heureTel');
+  if (e) e.textContent = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][Math.floor(temps / 1440) % 7] + ' ' +
+    String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(Math.floor(minutes % 60)).padStart(2, '0');
+}
+
+// ---------- défi du jour ----------
+const defis = [['Discuter', 3, 'Discute 3 fois avec des voisins', 40], ['Manger', 2, 'Mange 2 repas chez toi', 30],
+  ['Métier', 1, 'Termine un métier', 60], ['Prendre une douche', 1, 'Prends une douche', 20], ['Livraison', 1, 'Livre un colis', 50]];
+function defiDuJour() {
+  const jour = Math.floor(temps / 1440);
+  if (!partie.defi || partie.defi.jour !== jour) partie.defi = { jour, n: 0, fait: false };
+  return defis[jour % defis.length];
+}
+const texteDefi = () => { const d = defiDuJour(); return `Défi : ${d[2]} (${partie.defi.n} / ${d[1]}) ${partie.defi.fait ? '✅' : d[3] + ' €'}`; };
+avancer = (base => texte => {
+  base(texte);
+  const d = defiDuJour();
+  if (partie.defi.fait || !texte.startsWith(d[0]) || ++partie.defi.n < d[1]) return;
+  partie.defi.fait = true; partie.argent += d[3]; partie.xp += 20;
+  annoncer(`Défi du jour réussi : +${d[3]} €`);
+})(avancer);
+panneaux['Histoire'].html = (base => () => `${base()}<br><br>${texteDefi()}`)(panneaux['Histoire'].html);
+panneaux['Téléphone'].html = (base => () => `${base()}<div class="note">🎯 ${texteDefi()}</div>`)(panneaux['Téléphone'].html);
+// ---------- scène de fin ----------
+function finHistoire() {
+  if (partie.fin || partie.mission < missions.length) return;
+  partie.fin = 1; partie.argent += 500; sauver();
+  const carton = document.getElementById('chapitre');
+  carton.innerHTML = '<h3>🎉 Maire d’un jour 🎉</h3>Tout le quartier t’applaudit : HorizonLive est devenue ta ville.<br>Cadeau : 500 €. Tu peux continuer à jouer librement.';
+  carton.style.display = 'block';
+  clearTimeout(finCarton);
+  finCarton = setTimeout(() => carton.style.display = 'none', 10000);
+  const e = document.getElementById('effet');
+  e.className = ''; e.innerHTML = Array.from({ length: 30 }, (_, i) => `<span style="left:${Math.random() * 95}%;animation-delay:${Math.random() * 3}s">${['🎈', '🎉', '✨', '🎆'][i % 4]}</span>`).join('');
+  e.style.display = 'flex';
+  clearTimeout(finEffet);
+  finEffet = setTimeout(() => e.style.display = 'none', 6000);
+}
+// ---------- les cloisons qui cachent le personnage deviennent transparentes ----------
+function voirAutravers() {
+  if (dedans !== 'Ta maison') return;
+  const c = camera.position, p = joueur.position;
+  salle.children.forEach(m => {
+    const g = m.geometry && m.geometry.parameters;
+    if (!g || g.height !== 3) return;
+    let cache = false;
+    for (let i = 1; i < 20 && !cache; i++) {
+      const x = c.x + (p.x - c.x) * i / 20, z = c.z + (p.z - c.z) * i / 20;
+      cache = Math.abs(x - m.position.x) < g.width / 2 + 0.3 && Math.abs(z - m.position.z) < g.depth / 2 + 0.3;
+    }
+    m.material.transparent = cache; m.material.opacity = cache ? 0.2 : 1;
+  });
+}
+
 function grandeCarte() {
   const g = document.getElementById('grande').getContext('2d'), k = 1.11;
   const rect = (x, z, w, h, c) => { g.fillStyle = c; g.fillRect((x + 135) * k, (z + 150) * k, w * k, h * k); };
   g.scale(3, 3);
   dessinerPlan(g, rect);
-  g.fillStyle = '#fff'; g.font = '7px sans-serif'; g.textAlign = 'center';
-  lieux.forEach((l, i) => g.fillText(l.nom, (l.x + 135) * k, (l.z + 150) * k + (i % 2 ? 8 : -5)));
+  g.font = '10px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  lieux.forEach(l => {
+    const x = (l.x + 135) * k, y = (l.z + 150) * k - 4;
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#000'; g.fillText(iconesLieux[l.nom] || '📍', x, y + 0.5);
+  });
   const moi = dedans ? retour : auVolant ? voiture.position : joueur.position;
   rect(voiture.position.x - 2, voiture.position.z - 2, 4, 4, '#e63946');
   rect(moi.x - 1.5, moi.z - 1.5, 3, 3, '#ffd60a');
@@ -1070,7 +1325,7 @@ function ouvrir(nom) {
   ouvert = nom;
   const p = panneaux[nom];
   menu.innerHTML = `<h3>${nom}</h3><div>${p ? p.html() : info()}</div>`;
-  [...(p ? p.choix() : actions[nom]), ['Fermer (B)', fermer]].forEach(([texte, faire], i) => {
+  [...(p ? p.choix() : actions[nom]), [mode === 'ordinateur' ? 'Fermer (Échap)' : 'Fermer', fermer]].forEach(([texte, faire], i) => {
     const bouton = document.createElement('button');
     bouton.textContent = texte;
     bouton.onclick = () => {
@@ -1089,10 +1344,16 @@ function ouvrir(nom) {
       (liste[i] || liste[0]).focus();
       if (avant !== JSON.stringify([partie, minutes])) jouerEffet(texte);
     };
+    if (nom === 'Téléphone') {
+      const app = applis.find(a => texte.startsWith(a[0]));
+      if (app) { bouton.textContent = app[2]; bouton.dataset.i = app[1]; }
+    }
     menu.appendChild(bouton);
   });
   menu.style.display = 'block';
+  menu.classList.toggle('grille', menu.querySelectorAll('button').length > 9 && nom !== 'Téléphone');
   menu.classList.toggle('plein', nom === 'Carte');
+  menu.classList.toggle('tel', nom === 'Téléphone');
   document.body.classList.add('menuouvert');
   lacher();
   const icone = document.querySelector(`#dock [title="${nom}"]`);
@@ -1143,7 +1404,7 @@ function vie(c, dt) {
     actionAvant = c.action;
   } else if (dedans && nouveau[1]) {
     sortir();
-  } else if (c.action && !actionAvant && auVolant && Math.abs(vitesse) < 2 && partie.essence < 95 && Math.hypot(voiture.position.x - 33, voiture.position.z + 46.5) < 8) {
+  } else if (c.action && !actionAvant && auVolant && Math.abs(vitesse) < 2 && partie.essence < 95 && lieux.some(l => l.nom === 'Station-service' && Math.hypot(voiture.position.x - l.x, voiture.position.z - l.z) < 8)) {
     const prix = Math.ceil((100 - partie.essence) * 0.3);
     if (payer(prix)) { partie.essence = 100; avancer('Faire le plein'); annoncer(`Plein effectué : ${prix} €`); }
     else annoncer('Pas assez d’argent');
@@ -1159,7 +1420,7 @@ function vie(c, dt) {
     const v = voisinProche();
     if (v) { ouvrir(v.nom); actionAvant = c.action; return; }
     const l = lieux.find(l => Math.hypot(l.x - joueur.position.x, l.z - joueur.position.z) < 3);
-    if (l) { entrer(l); actionAvant = c.action; }
+    if (l) { if (['Station-service', 'Boîte aux lettres'].includes(l.nom)) { visiter(l.nom); ouvrir(l.nom); } else entrer(l); actionAvant = c.action; }
   }
   if (auVolant) partie.essence = Math.max(0, partie.essence - Math.abs(vitesse) * dt * 0.06);
   if (!partie.essence) { c.gaz = 0; if (vitesse <= 0) c.frein = 0; }
@@ -1187,7 +1448,7 @@ function boucle() {
   rouler(dt);
   travailler();
   ballons.visible = partie.mission >= 17;
-  if (dedans) { angleCam = Math.PI; c.camX = 0; }
+  
 
   if (c.action && !actionAvant) {
     if (auVolant && Math.abs(vitesse) < 2) {
@@ -1279,8 +1540,9 @@ function boucle() {
   guider();
   if (dedans) {
     const chez = dedans === 'Ta maison', poste = chez && posteProche();
-    camera.position.set(600, chez ? 21 : 11, chez ? 15 : 13);
-    camera.lookAt(600, 0.5, chez ? 0 : -1);
+    const lx = chez ? 11.6 : 7.6, lz = chez ? 8.7 : 5.8, borne = (v, a, b) => Math.max(a, Math.min(b, v));
+    camera.position.set(borne(joueur.position.x - Math.sin(angleCam) * 5, 600 - lx, 600 + lx), 3.8, borne(joueur.position.z - Math.cos(angleCam) * 5, -lz, lz + 1));
+    camera.lookAt(joueur.position.x + Math.sin(angleCam) * 2, 1.4, joueur.position.z + Math.cos(angleCam) * 2);
     panneau.textContent = devantSortie() ? 'Y : sortir' : poste ? 'Y : ' + poste.nom : chez ? 'Y : aménager' : joueur.position.z < 0 ? 'Y : acheter' : 'Avance jusqu’au comptoir';
     panneau.style.display = 'block';
   }
@@ -1292,10 +1554,15 @@ function boucle() {
   compteur(dt);
   feux.forEach(f => f.material.emissive.set(auVolant && c.frein ? '#ff2020' : '#000000'));
   routines(dt);
+  quotidienMaison();
   animerPose();
   sons(dt);
   ambianceSonore(dt);
   klaxon(c);
+  nettoyerIndication();
+  heureTelephone();
+  finHistoire();
+  voirAutravers();
   renderer.render(scene, camera);
 }
 scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
@@ -1304,6 +1571,9 @@ if (partie.pos) {
   const [jx, jz, vx, vz, c, volant] = partie.pos;
   joueur.position.set(jx, 0, jz); voiture.position.set(vx, 0, vz); cap = voiture.rotation.y = c;
   auVolant = volant; joueur.visible = !volant;
+  // la carte a changé : on replace chez soi si l'ancienne position est dans un mur
+  if (!libre(vx, vz, 1.8)) { voiture.position.set(-53, 0, -12); cap = voiture.rotation.y = 0; auVolant = false; joueur.visible = true; joueur.position.set(-60, 0, -5); }
+  if (!auVolant && !libre(jx, jz, 0.5)) joueur.position.set(-60, 0, -5);
 }
 const accueil = document.getElementById('accueil'), jouer = document.getElementById('jouer');
 let enAccueil = true;
@@ -1342,6 +1612,7 @@ const metierDe = ['fleuriste', 'musicien', 'photographe', 'cuisinier', 'professe
 habitants.forEach((h, i) => {
   const job = metierDe[i % 6], base = panneaux[h.nom].choix, ligne = h.g.position.z;
   h.ligne = ligne;
+  h.g.position.z += vague(h.g.position.x);
   const parler = texte => () => { h.dit = texte(partie.amis[h.nom] || 0); lier(h.nom, 1); partie.xp += 8; progres('Charisme'); gagne('Social', 12 + partie.niv.Charisme / 10); minutes += 10; avancer('Discuter'); avancer('Parler:' + h.nom); };
   panneaux[h.nom].choix = () => [
     ['Comment vas-tu ?', parler(a => pleut() ? 'Trempé, mais ça va !' : minutes < 720 ? 'Bien réveillé ce matin.' : 'Belle journée, merci.')],
@@ -1355,7 +1626,7 @@ function routines(dt) {
     const attendu = missions[partie.mission] && missions[partie.mission][1] === 'Parler:' + h.nom;
     h.g.visible = attendu || (h24 >= 7 && h24 < 22);
     const but = h24 >= 12 && h24 < 14 && !attendu ? Math.round(h.ligne / 40) * 40 + (h.ligne > -10 ? -27 : 6) : h.ligne;
-    h.g.position.z += Math.max(-2 * dt, Math.min(2 * dt, but - h.g.position.z));
+    h.g.position.z += Math.max(-2 * dt, Math.min(2 * dt, but + vague(h.g.position.x) - h.g.position.z));
   });
   personnes.forEach(p => {
     const bouge = p.g.position.distanceTo(p.avant) > 0.005;
