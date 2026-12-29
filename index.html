@@ -106,6 +106,25 @@
   #menu.tel button::before{content:attr(data-i);display:flex;align-items:center;justify-content:center;width:50px;height:50px;margin:0 auto 4px;border-radius:14px;background:#fff;font-size:27px;box-shadow:0 3px 8px #0005}
   #menu.tel button:focus{background:none;color:#fff}
   #menu.tel button:focus::before{outline:3px solid #ffd60a}
+  #accueil #mode{display:none}
+  #menu.boutique{width:min(560px,94vw)}
+  #menu.boutique button{display:inline-block;width:31%;margin:1%;text-align:center;font-size:11px;min-height:86px;vertical-align:top}
+  #menu.boutique button::before{content:attr(data-i);display:block;font-size:30px;margin-bottom:4px}
+  #menu .gros{font-size:44px;margin:8px;letter-spacing:6px}
+  #menu .piste{position:relative;height:28px;border-radius:14px;background:#fff2;margin:14px 0;overflow:hidden}
+  #menu .piste i,#menu .piste b{position:absolute;top:0;height:100%}
+  #menu .piste i{left:38%;width:24%;background:#2f855a}#menu .piste b{width:8px;background:#ffd60a}
+  #scene{display:none;position:fixed;inset:0;z-index:46;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;text-align:center;background:radial-gradient(circle,#2a4a7acc,#070c1cf2)}
+  #scene .ico{font-size:96px;animation:rebond .6s ease-in-out infinite alternate}
+  #scene h2{margin:0}#scene .barreS{width:min(300px,70vw);height:10px;border-radius:5px;background:#fff3;overflow:hidden}
+  #scene .barreS i{display:block;height:100%;background:#7ddf6a;width:0;animation:remplir linear forwards}
+  @keyframes remplir{to{width:100%}}
+  #scene canvas{width:min(640px,92vw);border:10px solid #111;border-radius:8px}
+  #sortie{top:auto;left:auto;transform:none;right:12px;bottom:12px;font-size:12px;padding:5px 11px}
+  body.tactile #sortie{bottom:190px}
+  #plein{display:none;left:auto;right:150px;top:10px;padding:5px 9px;border-radius:8px;z-index:23}
+  body.tactile #plein{right:auto;left:100px;top:52px}
+  #scene p{max-width:min(520px,86vw);font-size:18px;line-height:1.6;margin:0}
 </style>
 </head>
 <body>
@@ -128,6 +147,8 @@ Stick gauche : marcher / tourner le volant<br>Stick droit : caméra<br>A : couri
 <div class="box" id="chapitre"></div>
 <div id="charge">Chargement…</div>
 <div id="effet"></div>
+<div id="scene"></div>
+<button id="plein">⛶ Plein écran</button>
 <button id="option">Touches tactiles</button>
 <div id="base"><div id="pouce"></div></div>
 <button class="t" data-k="gaz" style="right:18px;bottom:100px">Gaz</button>
@@ -174,7 +195,7 @@ function bloc(w, h, d, couleur, x, y, z, parent = scene) {
   return m;
 }
 const obstacles = [];
-const lieux = [];
+const lieux = [], dehorsNoms = ['Station-service', 'Boîte aux lettres'];
 const vague = x => 3.5 * Math.sin(x / 24), vagueZ = z => 2.5 * Math.sin(z / 19);
 const ronds = [[-45, -40], [45, -40], [-45, -80], [45, -80], [0, -120]].map(([x, z]) => ({ x: x + vagueZ(z), z: z + vague(x) }));
 
@@ -320,10 +341,11 @@ function libre(x, z, r) {
   if (r === 1.8 && trafic.some(t => { const d = Math.hypot(t.g.position.x - x, t.g.position.z - z); return d < 3.2 && d < t.g.position.distanceTo(voiture.position); })) return false;
   if (dedans) {
     const maisonnette = dedans === 'Ta maison';
-    if (maisonnette) return x > 588.4 && x < 611.6 && z > -8.6 && z < 9 && !murs.some(([a, b, c, d]) => x > a - 0.35 && x < b + 0.35 && z > c - 0.35 && z < d + 0.35);
+    if (dedans === 'Salle de sport') return x > 592.5 && x < 607.5 && z > -5.5 && z < 5.6 && !murs.some(([a, b, c, d]) => x > a - 0.3 && x < b + 0.3 && z > c - 0.3 && z < d + 0.3);
+    if (maisonnette) return x > 588.4 && x < (partie.agrandi ? 619.6 : 611.6) && z > -8.6 && z < 9 && !murs.some(([a, b, c, d]) => x > a - 0.35 && x < b + 0.35 && z > c - 0.35 && z < d + 0.35);
     return x > 595 && x < 605 && z > -2.4 && z < 5.6;
   }
-  if (x < -130 || x > 130 || z < -145 || z > 29) return false;
+  if (x < -130 || x > 130 || z < -145 || z > (r < 1 ? 44 : 29)) return false;
   return !obstacles.some(o => x > o.x1 - r && x < o.x2 + r && z > o.z1 - r && z < o.z2 + r);
 }
 
@@ -421,7 +443,7 @@ for (let z = -175; z <= 0; z += 24) [-180, 180].forEach(x => cone(22, 26 + Math.
 bloc(17, 0.1, 13, '#7fae5a', -60, 0.03, -12);
 bloc(4, 0.12, 12, '#9a958c', -53, 0.05, -11);
 
-let partie = { argent: 500, repas: 2, essence: 60,
+let partie = { argent: 500, repas: 2, essence: 100,
   b: { Toilettes: 80, Propreté: 80, Sommeil: 80, Faim: 80, Loisirs: 70, Social: 70 } };
 try { Object.assign(partie, JSON.parse(localStorage.getItem('rivelive'))); } catch (e) {}
 const gagne = (besoin, n) => partie.b[besoin] = Math.min(100, partie.b[besoin] + n);
@@ -562,8 +584,9 @@ function mur(x1, x2, z1, z2) {
 }
 function logement() {
   [[588, 600, -9, 0, '#c9a57b'], [600, 612, -9, 0, '#bcd9e6'], [588, 600, 0, 9, '#b98b5e'], [600, 612, 0, 9, '#dcd6c8']]
-    .forEach(([a, b, c, d, t]) => bloc(b - a, 0.2, d - c, t, (a + b) / 2, -0.1, (c + d) / 2, salle));
-  mur(588, 612, -9.3, -9); mur(587.7, 588, -9, 9); mur(612, 612.3, -9, 9);
+    .forEach(([a, b, c, d, t]) => bloc(b - a, 0.2, d - c, partie.sol || t, (a + b) / 2, -0.1, (c + d) / 2, salle));
+  mur(588, 612, -9.3, -9); mur(587.7, 588, -9, 9); if (partie.agrandi) { mur(612, 612.3, -9, -2); mur(612, 612.3, 2, 9); mur(612, 620, -9.3, -9); mur(620, 620.3, -9, 9);
+    bloc(8, 0.2, 18, partie.sol || '#caa27a', 616, -0.1, 0, salle); } else mur(612, 612.3, -9, 9);
   mur(599.85, 600.15, -9, -6); mur(599.85, 600.15, -3, 3);
   mur(588, 593, -0.15, 0.15); mur(596, 604, -0.15, 0.15); mur(607, 612, -0.15, 0.15);
   bloc(3, 0.05, 1, '#c0392b', 600, 0.03, 8.4, salle);
@@ -842,7 +865,7 @@ function compteur(dt) {
   g.font = '18px sans-serif'; g.fillText('km/h  ' + (vitesse < -0.3 ? 'R' : kmh < 1 ? 'N' : 'D'), 170, 253);
   g.fillStyle = '#ffffff33'; g.fillRect(100, 286, 140, 10);
   g.fillStyle = partie.essence < 20 ? '#ff5252' : '#7ddf6a'; g.fillRect(100, 286, 1.4 * partie.essence, 10);
-  g.fillStyle = '#fff'; g.font = '16px sans-serif'; g.fillText('essence', 170, 310);
+  g.fillStyle = '#fff'; g.font = '16px sans-serif'; g.fillText('⛽ ' + Math.ceil(partie.essence) + ' %', 170, 312);
 }
 // feux arrière : plus vifs au freinage
 const feux = [-0.65, 0.65].map(x => bloc(0.45, 0.2, 0.12, '#8b0000', x, 0.9, -2.08, voiture));
@@ -999,7 +1022,7 @@ actions['Ta maison'].forEach(a => { if (quotidien[a[0]]) a[1] = quotidien[a[0]];
 
 // ---------- guidage des missions et récit ----------
 const destinations = { 'Acheter un repas': 'Supérette', 'Manger': 'Ta maison', 'Travailler': 'Boulangerie', 'Faire le plein': 'Station-service',
-  'Dormir': 'Ta maison', 'Cuisiner': 'Ta maison', 'Jardiner': 'Ta maison', 'Toucher': 'Mairie', 'S’entraîner': 'Salle de sport',
+  'Dormir': 'Ta maison', 'Cuisiner': 'Ta maison', 'Jardiner': 'Potager', 'Toucher': 'Mairie', 'S’entraîner': 'Salle de sport',
   'Lire': 'Bibliothèque', 'Dîner': 'Restaurant', 'Voir un film': 'Cinéma' };
 function but() {
   const nom = cibleMetier() || partie.colis, m = missions[partie.mission];
@@ -1245,7 +1268,7 @@ const applis = [['Dépannage', '🛠️', 'Dépannage'], ['Appeler', '📞', 'Ap
 panneaux['Téléphone'].html = () => `<div class="barre"><span id="heureTel"></span><span>${partie.argent} € 🔋</span></div>
   <div class="note">${pleut() ? '🌧️ Pluie' : '☀️ Beau temps'}, ${partie.repas} repas<br>💬 ${missions[partie.mission] ? missions[partie.mission][0] : 'Toutes les missions sont terminées'}</div>`;
 
-const iconesLieux = { 'Ta maison': '🏠', 'Boîte aux lettres': '📬', 'Boulangerie': '🥖', 'Supérette': '🛒', 'Coiffeur': '✂️', 'Vêtements': '👕',
+const iconesLieux = { 'Plage': '🏖️', 'Marché': '🧺', 'Potager': '🥕', 'Bus : quai': '🚌', 'Bus : nord': '🚌', 'Bus : ouest': '🚌', 'Ta maison': '🏠', 'Boîte aux lettres': '📬', 'Boulangerie': '🥖', 'Supérette': '🛒', 'Coiffeur': '✂️', 'Vêtements': '👕',
   'Chaussures': '👟', 'Banque': '🏦', 'Tatouage': '🎨', 'Animalerie': '🐶', 'Meubles': '🛋️', 'École': '🎓', 'Automobiles': '🚘', 'Station-service': '⛽',
   'Salle de sport': '🏋️', 'Restaurant': '🍔', 'Cinéma': '🎬', 'Bibliothèque': '📚', 'Mairie': '🏛️', 'Agence immobilière': '🔑', 'Garage': '🔧' };
 // l'heure du téléphone avance tant qu'il est ouvert
@@ -1304,6 +1327,467 @@ function voirAutravers() {
   });
 }
 
+// ---------- plein écran au lancement ----------
+var jouerPleinEcran = () => { try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {} };
+// ---------- salle de sport : appareils répartis dans toute la salle ----------
+const appareils = [['Tapis de course', -6, -3.5, [[1.2, 0.3, 2.4, '#222'], [0.1, 1.4, 0.1, '#999', 0, 0.9, -1.1], [0.9, 0.3, 0.1, '#e63946', 0, 1.6, -1.1]]],
+  ['Vélo', -2, -4, [[0.2, 0.9, 1.2, '#e63946'], [0.5, 0.15, 0.4, '#222', 0, 1, 0.4], [0.8, 0.1, 0.1, '#999', 0, 1.3, -0.6]]],
+  ['Banc de musculation', 3, -3.5, [[0.8, 0.5, 2, '#27496d'], [2.4, 0.12, 0.12, '#bbb', 0, 1.3, -0.7], [0.15, 0.7, 0.7, '#111', -1.2, 1.3, -0.7], [0.15, 0.7, 0.7, '#111', 1.2, 1.3, -0.7]]],
+  ['Haltères', 6.3, -1, [[1, 0.8, 2.6, '#555'], [0.7, 0.35, 0.35, '#111', 0, 1, -0.7], [0.7, 0.35, 0.35, '#111', 0, 1, 0], [0.7, 0.35, 0.35, '#111', 0, 1, 0.7]]],
+  ['Rameur', -6, 1.5, [[0.6, 0.3, 2.6, '#999'], [0.6, 0.2, 0.5, '#222', 0, 0.45, 0.6], [0.9, 0.7, 0.4, '#27496d', 0, 0.5, -1.2]]],
+  ['Yoga', 2.5, 2.5, [[1.2, 0.06, 2.2, '#8e5ea2'], [0.5, 0.5, 0.5, '#2a9d8f', 1.2, 0.3]]],
+  ['Corde à sauter', -2, 1, [[2.2, 0.05, 2.2, '#f4b942']]]];
+amenager = (base => nom => {
+  if (nom !== 'Salle de sport') return base(nom);
+  salle.clear(); murs.length = stations.length = 0;
+  bloc(16, 0.2, 12, '#3b4252', 600, -0.1, 0, salle);
+  bloc(16, 4, 0.3, '#d9d4c7', 600, 2, -6.1, salle);
+  bloc(12, 2, 0.1, '#bfe3f0', 600, 2, -5.9, salle);
+  [-8.1, 8.1].forEach(dx => bloc(0.3, 4, 12, '#27496d', 600 + dx, 2, 0, salle));
+  bloc(2.4, 0.05, 1, '#c0392b', 600, 0.03, 5.4, salle);
+  appareils.forEach(([n, dx, z, formes]) => {
+    station(n, 600 + dx, z, [], formes);
+    panneaux[n] = { html: () => `Musculation : ${Math.round(partie.niv.Musculation)} %`, choix: () => actions['Salle de sport'].map(([t, f]) => [`S’entraîner : ${n} (5 €)`, f]) };
+  });
+})(amenager);
+// ---------- boutiques en vignettes ----------
+const vignettes = [['Croissant', '🥐'], ['Baguette', '🥖'], ['Pain', '🍞'], ['Lait', '🥛'], ['Œufs', '🥚'], ['Beurre', '🧈'], ['Fromage', '🧀'], ['Yaourts', '🥣'], ['Pommes de', '🥔'], ['Pommes', '🍎'], ['Bananes', '🍌'], ['Oranges', '🍊'], ['Fraises', '🍓'], ['Tomates', '🍅'], ['Salade', '🥬'], ['Carottes', '🥕'], ['Oignons', '🧅'], ['Riz', '🍚'], ['Pâtes', '🍝'], ['Miel', '🍯'], ['Chocolat', '🍫'], ['Biscuits', '🍪'], ['Glace', '🍨'], ['Pizza', '🍕'], ['Poulet', '🍗'], ['Poisson', '🐟'], ['Jus', '🧃'], ['Café', '☕'], ['Thé', '🍵'], ['Sandwich', '🥪'], ['Acheter', '🛒'],
+  ['T-shirt', '👕'], ['Chemise', '👔'], ['Pull', '🧶'], ['Veste', '🧥'], ['Jean', '👖'], ['Short', '🩳'], ['Baskets', '👟'], ['Bottes', '👢'], ['Sandales', '👡'], ['Mocassins', '🥿'], ['Ville', '👞'], ['Coupe', '✂️'], ['Couleur', '🎨'],
+  ['Lit', '🛏️'], ['Canapé', '🛋️'], ['Table', '🪑'], ['Plante', '🪴'], ['Armoire', '🗄️'], ['+ Burger', '🍔'], ['+ Cheese', '🍔'], ['+ Frites', '🍟'], ['+ Nuggets', '🍗'], ['+ Pizza', '🍕'], ['+ Salade', '🥗'], ['+ Pâtes', '🍝'], ['+ Glace', '🍨'], ['+ Tarte', '🥧'], ['+ Soda', '🥤'], ['+ Jus', '🧃'], ['Dîner', '🍽️'], ['Emporter', '🛍️'], ['Fermer', '🚪']];
+const boutiques = ['Supérette', 'Boulangerie', 'Vêtements', 'Chaussures', 'Coiffeur', 'Meubles', 'Restaurant'];
+ouvrir = (base => nom => {
+  base(nom);
+  menu.classList.toggle('boutique', boutiques.includes(nom));
+  if (!boutiques.includes(nom)) return;
+  menu.classList.toggle('grille', false);
+  menu.querySelectorAll('button').forEach(b => { const v = vignettes.find(x => String(b.textContent).startsWith(x[0])); b.dataset.i = v ? v[1] : '🛍️'; });
+})(ouvrir);
+// ---------- écrans d'action ----------
+const scenes = [['Dormir', 'Bonne nuit', '🛏️', '😴', '🌙', '🌅'], ['Prendre une douche', 'Sous la douche', '🚿', '🧼', '🫧', '✨'], ['Aller aux toilettes', 'Petite pause', '🚽', '🧻', '🧼'],
+  ['Manger', 'À table', '🍽️', '🍝', '😋'], ['Dîner', 'Au restaurant', '🧑‍🍳', '🍔', '😋'], ['S’entraîner', 'Entraînement', '🏃', '🏋️', '🚴', '💪'], ['Faire des', 'Séance de sport', '🤸', '💪', '💦'],
+  ['Regarder', 'Soirée télé', '📺', '🍿', '😄'], ['Lire', 'Lecture', '📖', '🤓', '💡'], ['Cuisiner', 'Aux fourneaux', '🔪', '🍳', '🍲'], ['Jardiner', 'Au jardin', '🌱', '💧', '🌻'], ['Écrire', 'Écriture', '✍️', '📝', '💡']];
+const anciensEffets = jouerEffet;
+let films = 0;
+const titres = ['Le voilier d’or', 'Objectif Lune', 'Biscotte le chien'];
+function cinema(ctx, t, n) {
+  ctx.fillStyle = ['#f6a56b', '#0b1230', '#9fd3ee'][n]; ctx.fillRect(0, 0, 640, 360);
+  ctx.font = '70px sans-serif'; ctx.textAlign = 'center';
+  const rond = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  if (n === 0) { rond(520, 90 + t * 8, 50, '#ffd60a'); ctx.fillStyle = '#1d4466'; ctx.fillRect(0, 240, 640, 120); ctx.fillText('⛵', 60 + t * 45, 255 + Math.sin(t * 3) * 8); }
+  else if (n === 1) { for (let i = 0; i < 60; i++) rond((i * 97) % 640, (i * 53 + t * 40) % 360, 2, '#fff'); rond(520, 80, 55, '#ddd'); ctx.fillText('🚀', 80 + t * 38, 330 - t * 22); }
+  else { ctx.fillStyle = '#5c9a4a'; ctx.fillRect(0, 250, 640, 110); ctx.fillText('🐕', (t * 110) % 720 - 40, 270 - Math.abs(Math.sin(t * 7)) * 30); ctx.fillText('🦋', 640 - t * 60, 150 + Math.sin(t * 4) * 40); }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 26px sans-serif'; ctx.fillText(t < 3 ? titres[n] : t > 9 ? 'FIN' : '', 320, 45);
+}
+jouerEffet = texte => {
+  const sc = scenes.find(x => texte.startsWith(x[0])), film = texte.startsWith('Voir un film');
+  if (!sc && !film) return anciensEffets(texte);
+  fermer(); finirPose();
+  const ecran = document.getElementById('scene'), duree = film ? 11000 : 3600;
+  occupeJusqua = performance.now() + duree;
+  ecran.style.display = 'flex';
+  if (film) {
+    ecran.innerHTML = '<canvas id="film" width="640" height="360"></canvas><div>Séance en cours…</div>';
+    const toile = document.getElementById('film').getContext('2d'), n = films++ % 3, debut = performance.now();
+    const image = () => { const t = (performance.now() - debut) / 1000; if (t > 11 || ecran.style.display === 'none') return; cinema(toile, t, n); requestAnimationFrame(image); };
+    image();
+  } else {
+    const [, titre, ...icos] = sc;
+    ecran.innerHTML = `<h2>${titre}</h2><div class="ico" id="ico">${icos[0]}</div><div class="barreS"><i style="animation-duration:${duree}ms"></i></div>`;
+    icos.forEach((x, i) => setTimeout(() => { const e = document.getElementById('ico'); if (e) e.textContent = x; }, i * duree / icos.length));
+  }
+  setTimeout(() => ecran.style.display = 'none', duree);
+};
+// ---------- métiers jouables : 3 mini-jeux ----------
+const jeuDe = i => [1, 2, 6, 11, 18].includes(i) ? 'ordre' : [7, 8, 9, 15, 17].includes(i) ? 'rythme' : 'cherche';
+let pret = false, pause = 0, boucleJeu = 0;
+function miniJeu(type) {
+  const metier = metiers[partie.job.i][0], hasard = n => Math.floor(Math.random() * n);
+  let points = 0;
+  fermer(); ouvert = 'Travail'; vitesse = 0; menu.style.display = 'block'; menu.className = 'box'; document.body.classList.add('menuouvert');
+  const bouton = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; menu.appendChild(b); };
+  const gagne1 = () => { clearInterval(boucleJeu); pret = true; fermer(); travailler(); };
+  const manche = info => {
+    clearInterval(boucleJeu);
+    if (points >= 3) return gagne1();
+    if (type === 'rythme') {
+      menu.innerHTML = `<h3>${metier}</h3>${info || 'Arrête le curseur dans le vert'} (${points} / 3)<div class="piste"><i></i><b id="curseur"></b></div>`;
+      let t = 0, x = 0;
+      boucleJeu = setInterval(() => { t += 0.045 + points * 0.01; x = 50 - 48 * Math.cos(t); const c = document.getElementById('curseur'); if (c) c.style.left = x + '%'; }, 30);
+      bouton('STOP', () => { if (x > 37 && x < 62) { points++; manche('Bien joué !'); } else manche('Raté, recommence'); });
+    } else if (type === 'ordre') {
+      const choix = ['🍞', '🥐', '🧀', '🍅'], suite = [0, 1, 2].map(() => choix[hasard(4)]);
+      let rang = 0;
+      menu.innerHTML = `<h3>${metier}</h3>${info || 'Prépare la commande dans l’ordre'} (${points} / 3)<div class="gros">${suite.join('')}</div>`;
+      choix.forEach(c => bouton(c, () => { if (c !== suite[rang]) return manche('Erreur, nouvelle commande'); if (++rang === 3) { points++; manche('Commande servie !'); } }));
+    } else {
+      const objets = ['📦', '✉️', '📚', '🔑', '🧸', '🪴', '🖌️', '🦴', '🧰'], but = objets[hasard(9)];
+      menu.innerHTML = `<h3>${metier}</h3>${info || 'Trouve le bon objet'} (${points} / 3)<div class="gros">${but}</div>`;
+      [...objets].sort(() => Math.random() - 0.5).forEach(o => bouton(o, () => { if (o === but) { points++; manche('Trouvé !'); } else manche('Ce n’est pas ça'); }));
+      menu.classList.add('boutique');
+    }
+    bouton('Plus tard', () => { clearInterval(boucleJeu); pause = performance.now() + 8000; fermer(); });
+    const premier = menu.querySelector('button'); if (premier) premier.focus();
+  };
+  manche();
+}
+// fermer le mini-jeu (B ou Échap) le met en pause au lieu de le rouvrir aussitôt
+fermer = (base => () => {
+  if (ouvert === 'Travail') { clearInterval(boucleJeu); if (!pret) pause = performance.now() + 8000; }
+  base();
+})(fermer);
+travailler = (base => () => {
+  if (!partie.job || dedans) return;
+  const ou = auVolant ? voiture.position : joueur.position;
+  const sur = !(metiers[partie.job.i][3] && !auVolant) && lieux.some(l => l.nom === cibleMetier() && Math.hypot(l.x - ou.x, l.z - ou.z) < 6);
+  if (!sur) return;
+  if (!pret) { if (!ouvert && performance.now() > pause) miniJeu(jeuDe(partie.job.i)); return; }
+  pret = false; base();
+})(travailler);
+
+// ---------- achats et inventaire ----------
+partie.achats = partie.achats || {};
+function noterAchat(texte) { const nom = texte.replace(/ \(.*$/, '').replace('+ ', ''); partie.achats[nom] = (partie.achats[nom] || 0) + 1; }
+const iconeDe = n => { const v = vignettes.find(x => n.startsWith(x[0])); return v ? v[1] : '🛍️'; };
+panneaux['Inventaire'].html = () => {
+  const liste = o => Object.entries(o).filter(e => e[1]).map(([n, q]) => `${iconeDe(n)} ${n}${typeof q === 'number' ? ' × ' + q : ' : ' + q}`).join('<br>') || 'rien';
+  return `${info()}, épargne ${partie.epargne || 0} €<br><br><b>Sur toi</b><br>🍱 Repas × ${partie.repas}<br>${liste({ ...partie.garde, ...partie.stock })}<br><br>
+    <b>Animaux</b><br>${liste({ Chien: partie.stock.Chien ? partie.race || 'compagnon' : 0, Cage: partie.cage || 0, Aquarium: partie.aquarium || 0 })}<br><br><b>Tous tes achats</b><br>${liste(partie.achats)}`;
+};
+vignettes.unshift(['Pain au', '🍫'], ['Cage', '🐦'], ['Aquarium', '🐠'], ['Adopter', '🐶'], ['Lire', '📕'], ['Travailler', '🛠️'], ['Nouvelle', '🎨'], ['Repeindre', '🖌️'], ['Moteur', '⚙️'], ['Se faire tatouer', '🖋️'], ['Déposer', '💰'], ['Retirer', '💶'], ['Eau', '💧'], ['Semoule', '🌾'], ['Céréales', '🥣'], ['Confiture', '🫙'], ['Quiche', '🥧'], ['Soupe', '🍲'], ['Jambon', '🥓'], ['Cheese', '🍔'], ['Frites', '🍟'], ['Nuggets', '🍗'], ['Burger', '🍔'], ['Soda', '🥤'], ['Tarte', '🥧'], ['S’entraîner', '🏋️'], ['Voir', '🎬'], ['Suivre', '✏️'], ['Toucher', '💶'], ['Faire le plein', '⛽'], ['Chien', '🐶']);
+boutiques.push('Animalerie', 'Bibliothèque', 'Automobiles', 'Tatouage', 'Banque', 'Garage', 'Cinéma');
+// ---------- boulangerie : les achats vont dans l'inventaire ----------
+const pains = [['Croissant', 2], ['Pain au chocolat', 2], ['Baguette tradition', 2], ['Pain complet', 3], ['Brioche', 4]];
+pains.forEach(p => { if (!vivres.some(v => v[0] === p[0])) vivres.push(p); });
+actions['Boulangerie'] = [...pains.map(([n, p]) => [`${n} (${p} €)`, () => { if (payer(p)) partie.garde[n] = (partie.garde[n] || 0) + 1; }]), ...actions['Boulangerie'].filter(a => a[0].startsWith('Travailler'))];
+// ---------- animalerie ----------
+const races = [['Labrador', '#d9a441'], ['Caniche', '#f1ece2'], ['Berger', '#6b4423'], ['Husky', '#9aa4ad']];
+const peindreChien = () => { const c = races.find(x => x[0] === partie.race); if (c) chien.children.forEach(m => m.material.color.set(c[1])); };
+const oiseaux = [['canari', '#ffd60a'], ['perruche', '#3ddc84'], ['mandarin', '#ff7b39']], poissons = [['poisson rouge', '#ff6b35'], ['combattant', '#3a6df0'], ['poisson-clown', '#ff9f1c'], ['néon', '#21e6c1']];
+actions['Animalerie'] = [
+  ...races.map(([n]) => [`Adopter un chien ${n} (60 €)`, () => { if (partie.race !== n && payer(60)) { partie.stock.Chien = 1; partie.race = n; habiller(); peindreChien(); } }]),
+  ...oiseaux.map(([n]) => [`Cage et ${n} (45 €)`, () => { if (partie.cage !== n && payer(45)) partie.cage = n; }]),
+  ...poissons.map(([n]) => [`Aquarium ${n} (55 €)`, () => { if (partie.aquarium !== n && payer(55)) partie.aquarium = n; }])];
+peindreChien();
+// ---------- livres et télé ----------
+const livres = { 'La mer et le phare': ['Chaque soir, Mina montait les cent marches du vieux phare.', 'Une nuit sans lune, la lampe refusa de s’allumer.', 'Elle leva sa lanterne, et tous les bateaux rentrèrent.'],
+  'Le chat du boulanger': ['Praline dormait toujours près du four.', 'Un matin, la brioche du maire disparut.', 'Des miettes sur ses moustaches : l’enquête fut courte.'],
+  'Voyage en ballon': ['Le vent poussa le ballon au-dessus des toits.', 'Vue d’en haut, la ville tenait dans la main.', 'Il atterrit dans le parc, sous les applaudissements.'] };
+const chaines = { Météo: ['☀️', '🌦️', '🌈'], 'Cuisine en direct': ['🥕', '🍳', '🍲'], Nature: ['🐢', '🐬', '🦜'], 'Journal du quartier': ['🗞️', '🌳', '🎉'] };
+const lectures = f => Object.keys(livres).map(t => [`Lire : ${t}`, f]);
+actions['Bibliothèque'] = lectures(actions['Bibliothèque'][0][1]);
+panneaux['Ta maison'].choix = (base => () => [...base().filter(a => !a[0].startsWith('Regarder')),
+  ...Object.keys(chaines).map(c => [`Regarder : ${c}`, () => { if (partie.factures.Électricité >= 60) return annoncer('Électricité coupée : paie la facture'); passer(30, ['Loisirs']); gagne('Loisirs', 30); }]),
+  ...lectures(() => { passer(40, ['Loisirs']); gagne('Loisirs', 20); progres('Écriture'); })])(panneaux['Ta maison'].choix);
+jouerEffet = (base => texte => {
+  const tele = texte.startsWith('Regarder : '), livre = texte.startsWith('Lire : ');
+  if (!tele && !livre) return base(texte);
+  fermer(); finirPose();
+  const titre = texte.split(' : ')[1], pages = tele ? chaines[titre] : livres[titre], ecran = document.getElementById('scene');
+  occupeJusqua = performance.now() + 9000; ecran.style.display = 'flex';
+  pages.forEach((page, i) => setTimeout(() => ecran.innerHTML = tele
+    ? `<h2>📺 ${titre}</h2><div class="ico">${page}</div>` : `<h2>📖 ${titre}</h2><p>${page}</p><small>Page ${i + 1} / 3</small>`, i * 3000));
+  setTimeout(() => ecran.style.display = 'none', 9000);
+})(jouerEffet);
+// ---------- maison : bibliothèque, cage, aquarium ; porte de sortie partout ----------
+let oiseau = null, poisson = null;
+logement = (base => () => {
+  base();
+  oiseau = poisson = null;
+  station('Mes livres', 599.3, -1.5, ['Lire'], [[0.6, 2.6, 2, '#6b4a32'], [0.65, 0.35, 1.7, '#e63946', 0, 0.8], [0.65, 0.35, 1.7, '#2a9d8f', 0, 1.5], [0.65, 0.35, 1.7, '#f4b942', 0, 2.2]]);
+  if (partie.cage) {
+    forme([[0.2, 1, 0.2, '#777'], [1, 0.08, 1, '#c9a227', 0, 1], [1, 0.08, 1, '#c9a227', 0, 2], [0.05, 1, 0.05, '#c9a227', -0.45, 1.5, -0.45], [0.05, 1, 0.05, '#c9a227', 0.45, 1.5, -0.45], [0.05, 1, 0.05, '#c9a227', -0.45, 1.5, 0.45], [0.05, 1, 0.05, '#c9a227', 0.45, 1.5, 0.45]], 598.5, 2);
+    oiseau = bloc(0.3, 0.3, 0.4, oiseaux.find(o => o[0] === partie.cage)[1], 598.5, 1.4, 2, salle);
+  }
+  if (partie.aquarium) {
+    forme([[1.8, 0.8, 0.8, '#6b4a32'], [1.7, 0.1, 0.7, '#8fd0e8', 0, 0.9], [1.7, 0.08, 0.7, '#444', 0, 1.8]], 590.5, 8);
+    poisson = bloc(0.35, 0.2, 0.1, poissons.find(o => o[0] === partie.aquarium)[1], 590.5, 1.35, 8, salle);
+  }
+})(logement);
+amenager = (base => nom => {
+  base(nom);
+  const z = nom === 'Ta maison' ? 8.9 : 5.9;
+  [-1.3, 1.3].forEach(dx => bloc(0.25, 3, 0.25, '#6b4a32', 600 + dx, 1.5, z, salle));
+  bloc(2.85, 0.25, 0.25, '#6b4a32', 600, 3.1, z, salle);
+  bloc(0.12, 2.9, 1.2, '#8b5a2b', 601.3, 1.45, z - 0.6, salle);
+  etiquette('Sortie', 600, 3.6, z);
+})(amenager);
+// ---------- lampadaires, bancs, parking ----------
+const halos = [], sieges = parcs.flatMap(q => [-2, 2].map(dx => ({ x: q.x + dx, z: q.z + 1.4, angle: Math.PI })));
+routesX.forEach(R => { for (let x = -105; x <= 105; x += 30) {
+  const z = R + vague(x) - 6.6;
+  bloc(0.18, 4.2, 0.18, '#26323d', x, 2.1, z);
+  lumieres.push(bloc(0.55, 0.45, 0.55, '#ffe9a8', x, 4.4, z).material);
+  const halo = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.02, 20), new THREE.MeshBasicMaterial({ color: '#ffd766', transparent: true, opacity: 0.22 }));
+  halo.position.set(x, 0.18, z); scene.add(halo); halos.push(halo);
+} });
+for (let x = -90; x <= 90; x += 30) { bloc(2.2, 0.15, 0.7, '#8a6442', x, 0.55, 16); bloc(2.2, 0.7, 0.12, '#8a6442', x, 0.95, 16.35); sieges.push({ x, z: 16, angle: Math.PI }); }
+[-75, -20, 38].forEach(x0 => {
+  bloc(13, 0.08, 6, '#555b66', x0 + 6, 0.19, 12);
+  for (let i = 0; i <= 4; i++) bloc(0.15, 0.1, 5, '#ffffff', x0 + i * 3.1, 0.2, 12);
+  etiquetteDehors(x0 + 6, 8.6);
+});
+function etiquetteDehors(x, z) { bloc(0.15, 2, 0.15, '#999999', x, 1, z); bloc(1, 1, 0.15, '#2563eb', x, 2.3, z); bloc(0.2, 0.7, 0.2, '#ffffff', x - 0.15, 2.3, z); bloc(0.4, 0.35, 0.2, '#ffffff', x + 0.08, 2.47, z); }
+// ---------- s'asseoir ----------
+let assis = null;
+const siegesIci = () => dedans === 'Ta maison' ? [{ x: 593.4, z: 4.5, angle: -Math.PI / 2 }, { x: 603.5, z: 5, angle: Math.PI / 2 }, { x: 606.5, z: 5, angle: -Math.PI / 2 }] : dedans ? [] : sieges;
+const siegeProche = () => !auVolant && siegesIci().find(p => Math.hypot(p.x - joueur.position.x, p.z - joueur.position.z) < 1.9);
+function lever() { joueur.position.set(assis.avant.x, 0, assis.avant.z); assis.jambes.forEach((j, i) => { j.position.set(i ? 0.2 : -0.2, 0.4, 0); j.rotation.x = 0; }); assis = null; }
+vie = (base => (c, dt) => {
+  const appui = c.action && !actionAvant;
+  if (assis && !ouvert && (appui || Math.hypot(c.x, c.y) > 0.4)) { lever(); actionAvant = c.action; c.x = c.y = 0; }
+  else if (assis) c.x = c.y = 0;
+  else if (appui && !ouvert && !auVolant && !voisinProche() && !(dedans && posteProche())) {
+    const p = siegeProche();
+    if (p) { assis = { p, avant: { x: joueur.position.x, z: joueur.position.z }, jambes: personnes[0].membres.slice(2) }; actionAvant = c.action; }
+  }
+  base(c, dt);
+})(vie);
+animerPose = (base => () => {
+  base();
+  if (!assis) return;
+  joueur.position.set(assis.p.x, -0.2, assis.p.z); joueur.rotation.y = assis.p.angle;
+  assis.jambes.forEach((j, i) => { j.position.set(i ? 0.2 : -0.2, 0.8, 0.35); j.rotation.x = -Math.PI / 2; });
+})(animerPose);
+// ---------- plein écran et indications ----------
+const btnPlein = document.getElementById('plein');
+btnPlein.onclick = () => jouerPleinEcran();
+function finitions() {
+  btnPlein.style.display = !enAccueil && !document.fullscreenElement && document.documentElement.requestFullscreen ? 'block' : 'none';
+  const nuitTombee = minutes < 420 || minutes > 1200;
+  halos.forEach(h => h.visible = nuitTombee);
+  if (oiseau) oiseau.position.y = 1.4 + Math.abs(Math.sin(performance.now() / 250)) * 0.3;
+  if (poisson) poisson.position.x = 590.5 + Math.sin(performance.now() / 700) * 0.6;
+  if (assis || siegeProche() && !voisinProche()) {
+    const e = document.getElementById('lieu');
+    e.textContent = assis ? 'Y : se lever' : 'Y : s’asseoir'; e.style.display = 'block';
+  }
+}
+
+// ========== amis, chien, ville, potager, voitures ==========
+const jourJ = () => Math.floor(temps / 1440);
+const anniv = () => habitants[jourJ() % habitants.length];
+function exterieur(nom, x, z, html, choix) { dehorsNoms.push(nom); lieux.push({ nom, x, z }); panneaux[nom] = { html, choix }; }
+const action = (cout, f) => () => { if (payer(cout)) f(); };
+// ---------- plage et marché ----------
+bloc(3, 0.1, 2, '#e63946', 0, 0.3, 25); bloc(0.1, 2.6, 0.1, '#eeeeee', 2, 1.3, 25); bloc(2.6, 0.3, 2.6, '#f4b942', 2, 2.6, 25);
+exterieur('Plage', 0, 25, () => `Poissons pêchés : ${partie.stock.Poisson || 0}`, () => [
+  ['Se baigner', () => { passer(30, ['Loisirs', 'Propreté']); gagne('Loisirs', 35); gagne('Propreté', 10); }],
+  ['Pêcher', () => { passer(30); if (Math.random() < 0.6) { partie.stock.Poisson = (partie.stock.Poisson || 0) + 1; annoncer('Un poisson !'); } else annoncer('Rien n’a mordu'); }],
+  ...(partie.stock.Poisson ? [['Vendre tes poissons', () => { partie.argent += partie.stock.Poisson * 9; partie.stock.Poisson = 0; }]] : [])]);
+[-2.4, 0, 2.4].forEach((d, i) => { bloc(2, 1, 1.4, '#8a6442', 20 + d, 0.5, 14); bloc(2.2, 0.2, 1.8, ['#e63946', '#f4f1ea', '#2a9d8f'][i], 20 + d, 2.4, 14); bloc(0.1, 1.5, 0.1, '#555555', 20 + d, 1.7, 13.4); });
+exterieur('Marché', 20, 12, () => jourJ() % 7 >= 5 ? 'Marché du week-end ouvert' : 'Ouvert seulement samedi et dimanche', () => jourJ() % 7 < 5 ? [] :
+  [['Fraises du marché', 2], ['Fromage fermier', 4], ['Poisson frais', 6]].map(([n, p]) => [`${n} (${p} €)`, action(p, () => partie.repas++)]));
+// ---------- bus ----------
+const arrets = [['Bus : quai', -30, 7], ['Bus : nord', 20, -87], ['Bus : ouest', -105, -33]].map(([n, x, z]) => [n, x, z + vague(x)]);
+arrets.forEach(([nom, x, z]) => {
+  bloc(3, 0.15, 1.4, '#2563eb', x, 2.8, z); [-1.4, 1.4].forEach(d => bloc(0.12, 2.8, 0.12, '#dddddd', x + d, 1.4, z));
+  exterieur(nom, x, z, () => 'Ticket : 2 €', () => arrets.filter(a => a[0] !== nom).map(([n, ax, az]) => [`${n} (2 €)`, action(2, () => { fermer(); transition(); joueur.position.set(ax, 0, az); })]));
+});
+// ---------- potager visible ----------
+const px = -68, pz = -6 + vague(-68), legumes = new THREE.Group();
+bloc(4, 0.2, 3, '#6b4a2f', px, 0.1, pz);
+for (let i = 0; i < 12; i++) bloc(0.4, 0.6, 0.4, i % 3 ? '#4c9a55' : '#e63946', px - 1.5 + (i % 4), 0.4, pz - 1 + Math.floor(i / 4), legumes);
+scene.add(legumes);
+exterieur('Potager', px, pz, () => `Pousse : ${Math.round(partie.pousse || 0)} %`, () => [
+  ['Jardiner', () => { passer(30, ['Loisirs']); gagne('Loisirs', 15); progres('Jardinage'); partie.pousse = Math.min(100, (partie.pousse || 0) + 25); avancer('Jardiner'); }],
+  ...((partie.pousse || 0) >= 100 ? [['Récolter', () => { partie.pousse = 0; partie.repas += 3; annoncer('Récolte : +3 repas'); }]] : [])]);
+// ---------- amis : cadeaux, anniversaires, invitations ----------
+function offrir(nom) {
+  if (!payer(15)) return annoncer('Pas assez d’argent');
+  const fete = anniv().nom === nom;
+  lier(nom, fete ? 4 : 2); partie.xp += fete ? 30 : 8;
+  annoncer(fete ? `Joyeux anniversaire ${nom} !` : `${nom} adore ton cadeau`);
+}
+habitants.forEach(h => panneaux[h.nom].choix = (base => () => [...base(), [`Offrir un cadeau (15 €)`, () => offrir(h.nom)]])(panneaux[h.nom].choix));
+const amisProches = () => habitants.filter(h => (partie.amis[h.nom] || 0) >= 3);
+panneaux['Téléphone'].choix = (base => () => [...base(),
+  ...amisProches().slice(0, 3).map(h => [`Inviter ${h.nom}`, () => { partie.invite = h.nom; annoncer(`${h.nom} t’attend chez toi`); }])])(panneaux['Téléphone'].choix);
+panneaux['Téléphone'].html = (base => () => `${base()}<div class="note">🎂 Anniversaire : ${anniv().nom}</div>`)(panneaux['Téléphone'].html);
+// ---------- chien ----------
+if (partie.joie === undefined) partie.joie = 70;
+// ---------- voitures ----------
+const modelesAuto = { Citadine: [0, 0.9, 0.9, 0.85, 0, '#2a9d8f'], Berline: [1, 1, 1, 1, 0, '#e63946'], Sportive: [900, 1.05, 0.75, 1.08, 8, '#f4c430'], 'Tout-terrain': [700, 1.15, 1.3, 1, 3, '#2f855a'] };
+partie.garage = partie.garage || ['Berline'];
+partie.modele = partie.modele || 'Berline';
+function rouleAvec(nom) {
+  const [, l, h, L, , c] = modelesAuto[nom];
+  partie.modele = nom; partie.look.auto = c; voiture.scale.set(l, h, L); habiller();
+}
+const choixAutos = () => Object.entries(modelesAuto).map(([n, m]) => partie.garage.includes(n)
+  ? [`Prendre : ${n}${partie.modele === n ? ' ✅' : ''}`, () => rouleAvec(n)]
+  : [`Acheter : ${n} (${m[0]} €)`, action(m[0], () => { partie.garage.push(n); rouleAvec(n); })]);
+['Automobiles', 'Garage'].forEach(lieu => actions[lieu] = [...actions[lieu], ...choixAutos().map((a, i) => [a[0], () => choixAutos()[i][1]()])]);
+panneaux['Garage'] = panneaux['Automobiles'] = { html: () => `${info()}<br>Voiture utilisée : ${partie.modele}`, choix: () => [...actions[dedans].filter(a => !/^(Prendre|Acheter) :/.test(a[0])), ...choixAutos()] };
+rouleAvec(partie.modele);
+// ---------- tourne-disque ----------
+modeles['Tourne-disque'] = [1.4, 0.8, 1, '#8a6442', 120];
+actions['Meubles'].push(['Tourne-disque (120 €)', () => { if (payer(120)) partie.stock['Tourne-disque'] = (partie.stock['Tourne-disque'] || 0) + 1; }]);
+meuble = (base => (n, x, z, a = 0) => {
+  base(n, x, z, a);
+  if (n !== 'Tourne-disque') return;
+  [[0.8, 0.06, '#111111'], [0.2, 0.09, '#e63946']].forEach(([w, h, c]) => bloc(w, h, w, c, x, 0.84, z, salle));
+})(meuble);
+panneaux['Tourne-disque'] = { html: () => '🎶 Quel disque ?', choix: () => ['Jazz', 'Bossa', 'Classique'].map((n, k) => [`Disque ${n}`, () => {
+  passer(20, ['Loisirs']); gagne('Loisirs', 25);
+  [0, 2, 4, 7, 4, 2, 5, 9].forEach((d, i) => setTimeout(() => partie.audio.musique && bip((220 + k * 44) * 2 ** (d / 12), 0.6, 0.06, 'triangle'), i * 280));
+}]) };
+// ---------- outils de la maison, invité, gamelle ----------
+const sols = ['#c9a57b', '#8a6442', '#d9d4c7', '#7f8c9b', '#b85c5c'];
+panneaux['Outils'] = { html: () => '🧰 Outils : place-toi près d’un meuble pour le déplacer', choix: () => [
+  ...panneaux['Ta maison'].choix().filter(a => /^(Placer|Tourner|Déplacer|Reposer|Ranger|Peindre)/.test(a[0])),
+  ['Changer le sol (25 €)', action(25, () => { partie.sol = sols[(sols.indexOf(partie.sol) + 1) % sols.length]; amenager('Ta maison'); })],
+  ...(partie.agrandi ? [] : [['Agrandir la maison (800 €)', action(800, () => { partie.agrandi = 1; amenager('Ta maison'); annoncer('Une nouvelle pièce à droite du salon !'); })]])] };
+logement = (base => () => {
+  base();
+  const tourne = partie.meubles.find(m => m.n === 'Tourne-disque');
+  if (tourne) stations.push({ nom: 'Tourne-disque', x: tourne.x, z: tourne.z });
+  if (partie.stock.Chien) {
+    station('Gamelle', 597, 1.5, [], [[0.7, 0.2, 0.7, '#e63946']]);
+    panneaux['Gamelle'] = { html: () => `🐶 Bonheur du chien : ${Math.round(partie.joie)} %<div class="j"><i style="width:${partie.joie}%"></i></div>Promène-le dehors pour le rendre heureux.`, choix: () => [
+      ['Nourrir le chien (3 €)', action(3, () => partie.joie = Math.min(100, partie.joie + 30))],
+      ['Caresser le chien', () => { partie.joie = Math.min(100, partie.joie + 10); gagne('Social', 10); passer(10, ['Social']); }]] };
+  }
+  const invite = partie.invite;
+  if (invite) {
+    station(invite, 597, 4.5, [], [[0.75, 0.9, 0.42, '#457b9d', 0, 1.25], [0.52, 0.52, 0.52, '#f0c39b', 0, 2], [0.58, 0.2, 0.58, '#2b1d14', 0, 2.33], [0.5, 0.8, 0.32, '#33415c']]);
+    panneaux[invite] = { html: () => `« Merci pour l’invitation ! »<br>Amitié : ${partie.amis[invite] || 0} / 10`, choix: () => [
+      ['Comment vas-tu ?', () => { lier(invite, 1); gagne('Social', 30); passer(20, ['Social']); avancer('Discuter'); avancer('Parler:' + invite); }],
+      ['Offrir un cadeau (15 €)', () => offrir(invite)],
+      ['Dire au revoir', () => { partie.invite = null; fermer(); amenager('Ta maison'); habitants.forEach(restaurer); }]] };
+  }
+})(logement);
+// après la visite, l'habitant retrouve son menu habituel
+const menus = Object.fromEntries(habitants.map(h => [h.nom, panneaux[h.nom]]));
+const restaurer = h => panneaux[h.nom] = menus[h.nom];
+sortir = (base => () => { base(); habitants.forEach(restaurer); })(sortir);
+// ---------- bulles de conversation ----------
+function bulle(groupe, texte) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 512, 100); g.beginPath(); g.moveTo(230, 100); g.lineTo(256, 128); g.lineTo(282, 100); g.fill();
+  g.fillStyle = '#14213d'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center';
+  const mots = texte.split(' '), lignes = [''];
+  mots.forEach(m => (lignes[lignes.length - 1] + m).length > 30 ? lignes.push(m + ' ') : lignes[lignes.length - 1] += m + ' ');
+  lignes.slice(0, 2).forEach((l, i) => g.fillText(l, 256, lignes.length > 1 ? 42 + i * 36 : 60));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  sp.position.set(0, 3.3, 0); sp.scale.set(3.6, 0.9, 1); groupe.add(sp);
+  setTimeout(() => groupe.remove(sp), 3500);
+}
+jouerEffet = (base => texte => {
+  const h = habitants.find(h => h.nom === ouvert);
+  base(texte);
+  if (!h || dedans || !/^(Comment|Que fais|Un conseil|Offrir|Proposer)/.test(texte)) return;
+  fermer(); occupeJusqua = performance.now() + 1500;
+  bulle(joueur, texte.replace(/ \(.*$/, ''));
+  setTimeout(() => bulle(h.g, texte.startsWith('Offrir') ? 'Oh, merci beaucoup !' : h.dit), 1200);
+})(jouerEffet);
+let dernier = null;
+function vieDeLaVille(dt) {
+  legumes.visible = (partie.pousse || 0) > 0; legumes.scale.y = 0.4 + (partie.pousse || 0) / 160;
+  if (partie.stock.Chien && !enAccueil) {
+    const marche = !dedans && !auVolant && dernier && joueur.position.distanceTo(dernier) > 0.02;
+    partie.joie = Math.max(0, Math.min(100, partie.joie + (marche ? 0.5 : -0.03) * dt));
+    dernier = joueur.position.clone();
+  }
+}
+
+// ========== édition de la maison ==========
+let edition = null, coursAvant = false;
+const redessiner = () => {
+  amenager('Ta maison');
+  const m = edition && partie.meubles[edition.i];
+  if (m) bloc(0.5, 0.5, 0.5, '#ffd60a', m.x, 3.3, m.z, salle);
+};
+function finEdition() { edition = null; document.getElementById('sortie').textContent = 'Sortir'; redessiner(); sauver(); }
+panneaux['Outils'].choix = (base => () => [['Mode édition des meubles', () => {
+  if (!partie.meubles.length) return annoncer('Achète puis place un meuble d’abord');
+  fermer(); edition = { i: 0, attente: 0 }; coursAvant = true; document.getElementById('sortie').textContent = 'Terminer'; redessiner();
+}], ...base()])(panneaux['Outils'].choix);
+sortir = (base => () => edition ? finEdition() : base())(sortir);
+addEventListener('keydown', e => { if (e.code === 'Escape' && edition) finEdition(); });
+vie = (base => (c, dt) => {
+  if (!edition) return base(c, dt);
+  const m = partie.meubles[edition.i], appui = c.action && !actionAvant, tourne = c.courir && !coursAvant;
+  coursAvant = c.courir;
+  if (c.gp && c.gp.buttons[1] && c.gp.buttons[1].pressed) finEdition();
+  else if (appui) { edition.i = (edition.i + 1) % partie.meubles.length; redessiner(); }
+  else if (tourne) { m.a = (m.a || 0) + Math.PI / 4; redessiner(); }
+  else if (Math.hypot(c.x, c.y) > 0.3 && (edition.attente -= dt) <= 0) {
+    edition.attente = 0.08;
+    m.x = Math.max(589, Math.min(partie.agrandi ? 619 : 611, m.x + c.x * 0.3));
+    m.z = Math.max(-8, Math.min(8, m.z + c.y * 0.3));
+    redessiner();
+  }
+  actionAvant = c.action;
+  c.x = c.y = c.camX = c.gaz = c.frein = c.courir = 0;
+})(vie);
+// ========== cultures : 4 parcelles ==========
+const cultures = { Tomates: ['#e63946', 720], Carottes: ['#f4861f', 600], Salade: ['#8bd450', 360], Fraises: ['#d6336c', 960] };
+partie.champs = partie.champs || [null, null, null, null];
+const plants = partie.champs.map((_, i) => {
+  const x = -68 + (i % 2 ? 1.1 : -1.1), z = -6 + vague(-68) + (i < 2 ? -0.7 : 0.7), g = new THREE.Group();
+  g.position.set(x, 0, z); scene.add(g);
+  [-0.6, 0, 0.6].forEach(d => bloc(0.35, 0.7, 0.35, '#4c9a55', d, 0.5, 0, g));
+  return g;
+});
+const maturite = p => p ? Math.min(1, (temps - p.debut) / cultures[p.nom][1]) : 0;
+panneaux['Potager'] = {
+  html: () => partie.champs.map((p, i) => `Parcelle ${i + 1} : ${p ? `${p.nom} ${Math.round(maturite(p) * 100)} %` : 'libre'}`).join('<br>'),
+  choix: () => [
+    ...Object.keys(cultures).map(n => [`Planter : ${n} (2 €)`, () => {
+      const i = partie.champs.indexOf(null);
+      if (i < 0) return annoncer('Aucune parcelle libre');
+      if (payer(2)) { partie.champs[i] = { nom: n, debut: temps }; passer(15); }
+    }]),
+    ['Jardiner : arroser', () => {
+      partie.champs.forEach(p => { if (p) p.debut -= 120; });
+      passer(30, ['Loisirs']); gagne('Loisirs', 15); progres('Jardinage'); avancer('Jardiner');
+    }],
+    ...(partie.champs.some(p => maturite(p) >= 1) ? [['Récolter', () => partie.champs.forEach((p, i) => {
+      if (maturite(p) < 1) return;
+      partie.garde[p.nom] = (partie.garde[p.nom] || 0) + 3; partie.champs[i] = null; annoncer(`Récolte : ${p.nom} × 3`);
+    })]] : [])] };
+// ========== plage : transats, serviettes, bar en bois, baignade ==========
+for (let i = 0; i < 6; i++) {
+  const x = -36 + i * 5, serviette = i % 2;
+  bloc(1.1, serviette ? 0.06 : 0.4, 2.4, ['#e63946', '#2a9d8f', '#f4c430'][i % 3], x, serviette ? 0 : 0.25, 24);
+  if (!serviette) bloc(1.1, 0.8, 0.2, '#f4f1ea', x, 0.7, 22.9);
+  bloc(0.1, 2.2, 0.1, '#eeeeee', x + 1.4, 1.1, 23); bloc(2.4, 0.2, 2.4, '#ffffff', x + 1.4, 2.2, 23);
+  sieges.push({ x, z: 24, angle: 0, couche: true });
+}
+bloc(6, 0.2, 4, '#8a6442', 14, 0.1, 20); bloc(6, 2.8, 0.3, '#a0673f', 14, 1.5, 18.2);
+[-2.9, 2.9].forEach(d => bloc(0.3, 3, 0.3, '#6b4a32', 14 + d, 1.5, 21.8));
+bloc(6.8, 0.4, 5, '#c9a45c', 14, 3.2, 20); bloc(5, 1.1, 0.7, '#6b4a32', 14, 0.65, 21.4);
+['#e63946', '#f4c430', '#2a9d8f', '#8e5ea2'].forEach((c, i) => bloc(0.25, 0.6, 0.25, c, 12.5 + i, 1.5, 21.4));
+const panneauBar = enseigne('Bar de plage'); panneauBar.position.set(14, 3.9, 22.6); scene.add(panneauBar);
+exterieur('Bar de plage', 14, 23.2, () => info(), () => [['Limonade', 3, 8], ['Jus de coco', 4, 10], ['Smoothie', 5, 18], ['Eau fraîche', 1, 4], ['Glace', 4, 10]]
+  .map(([n, p, faim]) => [`${n} (${p} €)`, action(p, () => { passer(10, ['Faim']); gagne('Faim', faim); gagne('Loisirs', 8); gagne('Social', 5); partie.b.Toilettes = Math.max(0, partie.b.Toilettes - 8); })]));
+iconesLieux['Bar de plage'] = '🍹';
+lever = (base => () => { base(); joueur.rotation.x = 0; })(lever);
+animerPose = (base => () => {
+  base();
+  if (assis && assis.p.couche) {
+    joueur.position.set(assis.p.x, 0.55, assis.p.z + 1); joueur.rotation.x = -Math.PI / 2; joueur.rotation.y = 0;
+    assis.jambes.forEach((j, i) => { j.position.set(i ? 0.2 : -0.2, 0.4, 0); j.rotation.x = 0; });
+  }
+})(animerPose);
+function nager(dt) {
+  plants.forEach((g, i) => { const p = partie.champs[i]; g.visible = !!p; if (p) { g.scale.y = 0.25 + maturite(p); g.children.forEach(m => m.material.color.set(maturite(p) >= 1 ? cultures[p.nom][0] : '#4c9a55')); } });
+  legumes.visible = false;
+  if (dedans || auVolant || assis) return;
+  if (joueur.position.z <= 30) { if (!pose) joueur.position.y = 0; return; }
+  joueur.position.y = -1 + Math.sin(performance.now() / 300) * 0.08;
+  const [g, d] = personnes[0].membres;
+  g.rotation.x = -1.5 + Math.sin(performance.now() / 200) * 1.3; d.rotation.x = -1.5 - Math.sin(performance.now() / 200) * 1.3;
+  gagne('Loisirs', 1.5 * dt); gagne('Propreté', 0.5 * dt);
+}
+function cameraEdition() {
+  if (!edition) return;
+  camera.position.set(partie.agrandi ? 604 : 600, 19, 11); camera.lookAt(partie.agrandi ? 604 : 600, 0, 0);
+  const e = document.getElementById('lieu');
+  e.textContent = 'Édition : déplacer, Y meuble suivant, A tourner'; e.style.display = 'block';
+}
+
 function grandeCarte() {
   const g = document.getElementById('grande').getContext('2d'), k = 1.11;
   const rect = (x, z, w, h, c) => { g.fillStyle = c; g.fillRect((x + 135) * k, (z + 150) * k, w * k, h * k); };
@@ -1337,6 +1821,7 @@ function ouvrir(nom) {
         if (['Discuter', 'Offrir', 'Travailler', 'Cuisiner', 'Faire des', 'Écrire', 'Suivre'].some(t => texte.startsWith(t))) partie.xp += 8;
         avancer(texte);
       }
+      if (texte.includes('€') && partie.argent < etat['€']) noterAchat(texte);
       if (n === nbAvis) bilan(texte, etat, avant === JSON.stringify([partie, minutes]));
       sauver();
       ouvrir(nom);
@@ -1404,7 +1889,7 @@ function vie(c, dt) {
     actionAvant = c.action;
   } else if (dedans && nouveau[1]) {
     sortir();
-  } else if (c.action && !actionAvant && auVolant && Math.abs(vitesse) < 2 && partie.essence < 95 && lieux.some(l => l.nom === 'Station-service' && Math.hypot(voiture.position.x - l.x, voiture.position.z - l.z) < 8)) {
+  } else if (c.action && !actionAvant && auVolant && Math.abs(vitesse) < 2 && partie.essence < 99.5 && lieux.some(l => l.nom === 'Station-service' && Math.hypot(voiture.position.x - l.x, voiture.position.z - l.z) < 8)) {
     const prix = Math.ceil((100 - partie.essence) * 0.3);
     if (payer(prix)) { partie.essence = 100; avancer('Faire le plein'); annoncer(`Plein effectué : ${prix} €`); }
     else annoncer('Pas assez d’argent');
@@ -1412,7 +1897,7 @@ function vie(c, dt) {
   } else if (c.action && !actionAvant && !auVolant) {
     if (dedans) {
       if (devantSortie()) sortir();
-      else if (dedans === 'Ta maison') ouvrir(posteProche() ? posteProche().nom : dedans);
+      else if (dedans === 'Ta maison' || (dedans === 'Salle de sport' && posteProche())) ouvrir(posteProche() ? posteProche().nom : dedans === 'Ta maison' ? 'Outils' : dedans);
       else if (joueur.position.z < 0) ouvrir(dedans);
       actionAvant = c.action;
       return;
@@ -1420,9 +1905,9 @@ function vie(c, dt) {
     const v = voisinProche();
     if (v) { ouvrir(v.nom); actionAvant = c.action; return; }
     const l = lieux.find(l => Math.hypot(l.x - joueur.position.x, l.z - joueur.position.z) < 3);
-    if (l) { if (['Station-service', 'Boîte aux lettres'].includes(l.nom)) { visiter(l.nom); ouvrir(l.nom); } else entrer(l); actionAvant = c.action; }
+    if (l) { if (dehorsNoms.includes(l.nom)) { visiter(l.nom); ouvrir(l.nom); } else entrer(l); actionAvant = c.action; }
   }
-  if (auVolant) partie.essence = Math.max(0, partie.essence - Math.abs(vitesse) * dt * 0.06);
+  if (auVolant) partie.essence = Math.max(0, partie.essence - Math.abs(vitesse) * dt * 0.12);
   if (!partie.essence) { c.gaz = 0; if (vitesse <= 0) c.frein = 0; }
   const baisse = usure();
   if (!ouvert) for (const k in baisse) partie.b[k] = Math.max(0, partie.b[k] - baisse[k] * dt);
@@ -1520,7 +2005,7 @@ function boucle() {
 
   const proche = lieux.find(l => Math.hypot(l.x - sujet.x, l.z - sujet.z) < 4);
   const presVoiture = !auVolant && joueur.position.distanceTo(voiture.position) < 4 && !proche;
-  const message = presVoiture ? 'Y : monter dans ta voiture' : proche ? 'Y : entrer (' + proche.nom + ')' : '';
+  const message = presVoiture ? 'Y : monter dans ta voiture' : proche ? (dehorsNoms.includes(proche.nom) ? 'Y : ' + proche.nom : 'Y : entrer (' + proche.nom + ')') : '';
   panneau.textContent = message;
   panneau.style.display = message ? 'block' : 'none';
 
@@ -1541,7 +2026,7 @@ function boucle() {
   if (dedans) {
     const chez = dedans === 'Ta maison', poste = chez && posteProche();
     const lx = chez ? 11.6 : 7.6, lz = chez ? 8.7 : 5.8, borne = (v, a, b) => Math.max(a, Math.min(b, v));
-    camera.position.set(borne(joueur.position.x - Math.sin(angleCam) * 5, 600 - lx, 600 + lx), 3.8, borne(joueur.position.z - Math.cos(angleCam) * 5, -lz, lz + 1));
+    camera.position.set(borne(joueur.position.x - Math.sin(angleCam) * 5, 600 - lx, 600 + lx + (chez && partie.agrandi ? 8 : 0)), 3.8, borne(joueur.position.z - Math.cos(angleCam) * 5, -lz, lz + 1));
     camera.lookAt(joueur.position.x + Math.sin(angleCam) * 2, 1.4, joueur.position.z + Math.cos(angleCam) * 2);
     panneau.textContent = devantSortie() ? 'Y : sortir' : poste ? 'Y : ' + poste.nom : chez ? 'Y : aménager' : joueur.position.z < 0 ? 'Y : acheter' : 'Avance jusqu’au comptoir';
     panneau.style.display = 'block';
@@ -1559,6 +2044,10 @@ function boucle() {
   sons(dt);
   ambianceSonore(dt);
   klaxon(c);
+  finitions();
+  vieDeLaVille(dt);
+  nager(dt);
+  cameraEdition();
   nettoyerIndication();
   heureTelephone();
   finHistoire();
@@ -1577,7 +2066,7 @@ if (partie.pos) {
 }
 const accueil = document.getElementById('accueil'), jouer = document.getElementById('jouer');
 let enAccueil = true;
-jouer.onclick = () => { enAccueil = false; accueil.style.display = 'none'; horloge.getDelta(); };
+jouer.onclick = () => { jouerPleinEcran(); enAccueil = false; accueil.style.display = 'none'; horloge.getDelta(); };
 jouer.focus();
 function menuAccueil(c) {
   const appuye = !!(c.gp && c.gp.buttons[0] && c.gp.buttons[0].pressed);
