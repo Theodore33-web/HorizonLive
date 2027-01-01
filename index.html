@@ -134,6 +134,13 @@
     #menu.tel .note{font-size:10px;padding:3px 8px;margin-bottom:3px;display:inline-block}
     #menu.tel button{width:15.5%;min-height:56px;font-size:9px;margin:.4%}
     #menu.tel button::before{width:34px;height:34px;font-size:19px;margin-bottom:2px;border-radius:10px}}
+  #menu.tel{width:min(480px,94vw)}
+  #menu.tel button{width:23%}
+  @media (max-height:520px){#menu.tel{width:min(660px,95vw)}#menu.tel button{width:15.5%}}
+  #menu.plein h3,#menu.plein small{display:none}
+  #menu.plein{padding:8px}
+  #menu.plein canvas{max-height:96vh}
+  #menu.plein button.croix{position:absolute;top:10px;right:12px;width:48px;height:48px;border-radius:50%;text-align:center;font-size:22px;background:#c0392b;padding:0}
 </style>
 </head>
 <body>
@@ -355,7 +362,7 @@ function libre(x, z, r) {
     if (maisonnette) return x > 588.4 && x < (partie.agrandi ? 619.6 : 611.6) && z > -8.6 && z < 9 && !murs.some(([a, b, c, d]) => x > a - 0.35 && x < b + 0.35 && z > c - 0.35 && z < d + 0.35);
     return x > 600 - dim.demi + 0.5 && x < 600 + dim.demi - 0.5 && z > -dim.fond + 0.5 && z < 5.6 && !murs.some(([a, b, c, d]) => x > a - 0.3 && x < b + 0.3 && z > c - 0.3 && z < d + 0.3);
   }
-  if (x < -130 || x > 130 || z < -185 || z > (r < 1 ? 44 : 29)) return false;
+  if (x < -130 || x > 130 || z < -215 || z > (r < 1 ? 44 : 29)) return false;
   return !obstacles.some(o => x > o.x1 - r && x < o.x2 + r && z > o.z1 - r && z < o.z2 + r);
 }
 
@@ -415,7 +422,7 @@ const panneau = document.getElementById('lieu');
 
 let minutes = 18 * 60;
 function dessinerPlan(g, rect) {
-  rect(-135, -190, 270, 220, '#242a33');
+  rect(-135, -215, 270, 245, '#242a33');
   rect(-132, 8, 264, 10, '#3a414c');
   rect(-135, 18, 270, 12, '#b8a57e');
   rect(-135, 30, 270, 90, '#1d4466');
@@ -480,7 +487,7 @@ const actions = {
 };
 const menu = document.getElementById('menu');
 let ouvert = null, boutonsAvant = [], minuterie = 0;
-const info = () => `Porte-monnaie : ${partie.argent} €`;
+const info = () => '';
 function fermer() {
   ouvert = null; menu.style.display = 'none';
   document.body.classList.remove('menuouvert');
@@ -491,7 +498,7 @@ const missions = [
   ['Mange ce repas chez toi', 'Manger un repas', 20],
   ['Travaille à la boulangerie', 'Travailler', 30],
   ['Fais le plein, voiture près des pompes', 'Faire le plein', 30],
-  ['Appelle un ami avec ton téléphone', 'Appeler un ami', 20],
+  ['Appelle un ami avec ta tablette', 'Appeler un ami', 20],
   ['Rentre dormir chez toi', 'Dormir', 50]];
 partie.mission = partie.mission || 0;
 const jauge = (nom, v) => `${({ Toilettes: '🚽', Propreté: '🚿', Sommeil: '😴', Faim: '🍽️', Loisirs: '🎮', Social: '💬', Musculation: '💪', Cuisine: '🍳', Écriture: '✍️', Charisme: '✨', Conduite: '🚗', Commerce: '💼', Jardinage: '🌱', Photographie: '📷' })[nom] || ''} ${nom} : ${Math.round(v)} %<div class="j"><i style="width:${v}%;${v < 25 ? 'background:#ff5252' : ''}"></i></div>`;
@@ -503,7 +510,7 @@ const panneaux = {
       return m ? `Chapitre ${partie.mission < 6 ? "1 : s'installer" : partie.mission < 11 ? '2 : la vie de quartier' : partie.mission < 17 ? '3 : la fête' : partie.mission < 22 ? '4 : la grande ville' : '5 : maire d’un jour'}<br>Niveau ${partie.niveau}, ${partie.xp} XP${partie.colis ? '<br>Colis à livrer : ' + partie.colis : ''}<br><br>Mission ${partie.mission + 1} sur ${missions.length}<br><b>${m[0]}</b><br>Récompense : ${m[2]} €`
         : `Tu fais partie du quartier ! Niveau ${partie.niveau}. Toutes les missions sont terminées.`;
     }, choix: () => [] },
-  'Carte': { html: () => '<canvas id="grande" width="900" height="760"></canvas><br><small>Touche une icône pour voir son nom</small>', choix: () => [] },
+  'Carte': { html: () => '<canvas id="grande" width="900" height="850"></canvas><br><small>Touche une icône pour voir son nom</small>', choix: () => [] },
   'Téléphone': { html: () => `${partie.argent} €, ${partie.repas} repas en stock`, choix: () => [
       ['Appeler un ami', () => { gagne('Social', 35); minutes += 15; }],
       ['Jouer sur le téléphone', () => { gagne('Loisirs', 15); minutes += 20; }],
@@ -1191,7 +1198,7 @@ panneaux['Paramètres'].choix = (base => () => [['Sauvegarder la partie', () => 
 let panne = false;
 function quotidienMaison() {
   courrier();
-  if (!partie.essence && !panne) annoncer('Panne d’essence : téléphone, puis Dépannage');
+  if (!partie.essence && !panne) annoncer('Panne d’essence : tablette, puis Dépannage');
   panne = !partie.essence;
 }
 
@@ -1806,7 +1813,7 @@ ouvrir = (base => nom => {
   if (nom !== 'Carte') return;
   const c = document.getElementById('grande');
   c.onclick = e => {
-    const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 300 / 1.11 - 135, z = (e.clientY - b.top) / b.height * 253.3 / 1.11 - 190;
+    const b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 300 / 1.11 - 135, z = (e.clientY - b.top) / b.height * 283.3 / 1.11 - 215;
     const l = lieux.map(l => [Math.hypot(l.x - x, l.z - 3.6 - z), l]).sort((a, b) => a[0] - b[0])[0];
     if (l[0] < 8) annoncer(`${iconesLieux[l[1].nom] || '📍'} ${l[1].nom}`);
   };
@@ -1900,7 +1907,7 @@ const teintesPieces = ['#f2e3c6', '#a9c6d9', '#cdd8a5', '#e7a9a0', '#c8b6e2'];
 const piece = p => (p.x > 600 ? 1 : 0) + (p.z > 0 ? 2 : 0);
 logement = (base => () => {
   base();
-  station('Lave-linge', 608, -4.5, [], [[1, 1.1, 1, '#f5f5f5'], [0.55, 0.55, 0.06, '#36506b', 0, 0.55, 0.52]]);
+  station('Lave-linge', 611.4, -4, [], [[1, 1.1, 1, '#f5f5f5'], [0.06, 0.55, 0.55, '#36506b', -0.52, 0.55]]);
   panneaux['Lave-linge'] = { html: () => `Linge sale : ${partie.sale || 0}`, choix: () => [['Laver le linge', () => { if (!partie.sale) return annoncer('Rien à laver'); partie.sale = 0; passer(40); gagne('Propreté', 10); annoncer('Linge propre !'); }]] };
   station('Commode', 596.5, -1.2, [], [[1.8, 1.4, 0.7, '#8a6442'], [1.5, 0.08, 0.05, '#222', 0, 0.5, 0.37], [1.5, 0.08, 0.05, '#222', 0, 1, 0.37]]);
   panneaux['Commode'] = { html: () => 'Quelle tenue ?', choix: () => tenues.map(([n, h, b]) => [`Tenue ${n}`, () => { habille(h, b); annoncer(`Tenue ${n}`); }]) };
@@ -1967,7 +1974,7 @@ ajouterAuto(true, -160, 1, -60, '#e0a100'); ajouterAuto(true, -160, -1, 60, '#2a
 partie.deco = partie.deco || {};
 const ecart = n => partie.deco[n] || { dx: 0, dz: 0 };
 const fixes = [['Lit', 591, -6.5], ['Bureau', 597, -7.8], ['Douche', 610, -7.3], ['Toilettes', 603, -7.9], ['Télé', 589.3, 4.5], ['Coin sport', 597.5, 7.5], ['Cuisine', 610.8, 4],
-  ['Canapé', 593.5, 4.5], ['Table à manger', 605, 5], ['Lave-linge', 608, -4.5], ['Commode', 596.5, -1.2], ['Mes livres', 599.3, -1.5]];
+  ['Canapé', 593.5, 4.5], ['Table à manger', 605, 5], ['Lave-linge', 611.4, -4], ['Commode', 596.5, -1.2], ['Mes livres', 599.3, -1.5]];
 station = (base => (nom, x, z, liste, formes) => { const d = dedans === 'Ta maison' || edition ? ecart(nom) : { dx: 0, dz: 0 }; base(nom, x + d.dx, z + d.dz, liste, formes); })(station);
 const mobiliers = () => [...partie.meubles, ...fixes.map(([n, x, z]) => {
   const d = partie.deco[n] = ecart(n);
@@ -2053,7 +2060,7 @@ jouerEffet = (base => texte => {
 // ========== validation à droite ==========
 ouvrir = (base => nom => {
   base(nom);
-  if (!['Ta maison', 'Salle de sport'].includes(dedans)) return;
+  return;
   menu.querySelectorAll('button').forEach(b => {
     const titre = String(b.textContent), agir = b.onclick;
     if (!/^(Dormir|Prendre une|Aller aux|Manger|Regarder|Faire des|S’entraîner|Cuisiner|Se faire|Laver|Lire)/.test(titre)) return;
@@ -2373,7 +2380,7 @@ vie = (base => (c, dt) => {
 })(vie);
 function transportsEtNuit() {
   const nuitTombee = minutes < 420 || minutes > 1200;
-  faisceaux.forEach(f => f.visible = nuitTombee);
+  faisceaux.forEach(f => f.visible = false);
   optiques.forEach(m => m.emissive.set(nuitTombee ? '#fff2a8' : '#000000'));
   carrefours.forEach(c => c.lampes.forEach((groupes, axe) => { const k = couleurFeu(axe); groupes.forEach(g => g.forEach((m, i) => { const on = i === k; m.color.set(on ? ['#ff2d2d', '#ffa21f', '#2dff6a'][i] : '#333333'); m.emissive.set(on ? ['#aa0000', '#aa6600', '#00aa33'][i] : '#000000'); })); }));
   velo.visible = engin === 'Vélo' && !auVolant && !dedans; trottinette.visible = engin === 'Trottinette' && !auVolant && !dedans;
@@ -2402,14 +2409,94 @@ panneaux['Album'] = { html: () => album.length ? album.map(p => `<figure style="
 jouerEffet = (base => texte => { if (texte.startsWith('Prendre une photo')) { fermer(); return photographier(); } base(texte); })(jouerEffet);
 panneaux['Téléphone'].choix = (base => () => [...base(), ['Ouvrir l’album', () => { nbAvis++; setTimeout(() => ouvrir('Album'), 0); }]])(panneaux['Téléphone'].choix);
 
+// ========== carte : une croix à la place du bouton Fermer ==========
+ouvrir = (base => nom => {
+  base(nom);
+  if (nom !== 'Carte') return;
+  const b = [...menu.querySelectorAll('button')].pop();
+  if (b) { b.textContent = '✕'; b.className = 'croix'; }
+})(ouvrir);
+// ========== choisir combien de temps dormir ==========
+function dormir(heures) {
+  passer(heures * 30, ['Sommeil']);
+  minutes += heures * 30;
+  gagne('Sommeil', heures * 12.5);
+}
+const durees = () => [2, 4, 8, 10].map(h => [`Dormir ${h} h`, () => dormir(h)]);
+logement = (base => () => {
+  base();
+  panneaux['Lit'] = { html: () => 'Combien de temps veux-tu dormir ?', choix: durees };
+})(logement);
+amenager = (base => nom => {
+  base(nom);
+  if (nom !== 'Hôtel') return;
+  stations.filter(t => t.nom.startsWith('Chambre')).forEach(t => {
+    const ancien = panneaux[t.nom].choix;
+    panneaux[t.nom].choix = () => ancien().flatMap(a => a[0].startsWith('Dormir') ? durees() : [a]);
+  });
+})(amenager);
+// ========== grand parking au fond de la carte, avec des voitures qui se garent ==========
+scene.children.forEach(m => { const g = m.geometry && m.geometry.parameters; if (g && g.radialSegments === 7 && g.radius > 1.7 && m.position.z < -180) m.position.z -= 34; });
+bloc(264, 1, 32, '#8f9a7a', 0, -0.48, -204);
+bloc(70, 0.1, 24, '#4a4e57', 0, 0.04, -200);
+for (let x = -32; x <= 32; x += 8) bloc(0.2, 0.12, 7, '#ffffff', x, 0.08, -206);
+const garees = [-28, -20, -12, 12, 20, 28].map((x, i) => {
+  const g = new THREE.Group();
+  const couleur = ['#457b9d', '#e63946', '#f4f1ea', '#e0a100', '#2a9d8f', '#6d597a'][i];
+  bloc(2, 0.7, 4, couleur, 0, 0.8, 0, g); bloc(1.8, 0.7, 2, '#a8dadc', 0, 1.45, -0.2, g);
+  [[-1, 1.3], [1, 1.3], [-1, -1.3], [1, -1.3]].forEach(([a, b]) => bloc(0.4, 0.8, 0.8, '#1b1b1f', a, 0.4, b, g));
+  scene.add(g);
+  return { g, x, t: i * 6 };
+});
+// cycle de 36 s : arrivée, stationnement, départ
+function manoeuvres(dt) {
+  garees.forEach(v => {
+    v.t = (v.t + dt) % 36;
+    const a = v.t < 8 ? v.t / 8 : v.t < 26 ? 1 : v.t < 34 ? (34 - v.t) / 8 : 0;
+    v.g.visible = v.t < 34;
+    const x = a < 0.6 ? v.x * a / 0.6 : v.x, z = a < 0.6 ? -192 : -192 - (a - 0.6) / 0.4 * 14;
+    v.g.position.set(x, 0, z);
+    v.g.rotation.y = a < 0.6 ? Math.sign(v.x) * Math.PI / 2 : Math.PI;
+  });
+}
+// ========== plus de vie : passants et mouettes ==========
+const passants = Array.from({ length: 14 }, (_, i) => {
+  const g = new THREE.Group();
+  bloc(0.7, 0.9, 0.4, ['#e76f51', '#457b9d', '#8e5ea2', '#e0a100', '#4c8c4a'][i % 5], 0, 1.25, 0, g);
+  bloc(0.5, 0.5, 0.5, ['#f0c39b', '#c98f65', '#8d5a3b'][i % 3], 0, 2, 0, g);
+  bloc(0.5, 0.8, 0.3, '#33415c', 0, 0.4, 0, g);
+  scene.add(g);
+  return { g, x: -120 + i * 18, ligne: [6.5, -34, -46, -74, -86, -154, -166][i % 7], sens: i % 2 ? 1 : -1 };
+});
+const mouettes = Array.from({ length: 7 }, () => {
+  const g = new THREE.Group();
+  bloc(0.3, 0.2, 0.8, '#ffffff', 0, 0, 0, g); bloc(2, 0.08, 0.35, '#eeeeee', 0, 0.05, 0, g);
+  scene.add(g); return g;
+});
+function animationVille(dt) {
+  manoeuvres(dt);
+  passants.forEach(p => {
+    p.x += p.sens * 1.6 * dt;
+    if (Math.abs(p.x) > 122) p.sens = -Math.sign(p.x);
+    p.g.position.set(p.x, Math.abs(Math.sin(performance.now() / 160 + p.x)) * 0.06, p.ligne + vague(p.x));
+    p.g.rotation.y = p.sens * Math.PI / 2;
+    p.g.visible = minutes > 390 && minutes < 1380;
+  });
+  mouettes.forEach((m, i) => {
+    const t = performance.now() / 6000 + i * 0.9;
+    m.position.set(Math.cos(t) * (20 + i * 8) + (i - 3) * 14, 13 + i + Math.sin(t * 5), 28 + Math.sin(t) * 16);
+    m.rotation.y = -t;
+  });
+}
+
 function grandeCarte() {
   const g = document.getElementById('grande').getContext('2d'), k = 1.11;
-  const rect = (x, z, w, h, c) => { g.fillStyle = c; g.fillRect((x + 135) * k, (z + 190) * k, w * k, h * k); };
+  const rect = (x, z, w, h, c) => { g.fillStyle = c; g.fillRect((x + 135) * k, (z + 215) * k, w * k, h * k); };
   g.scale(3, 3);
   dessinerPlan(g, rect);
   g.font = '10px sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
   lieux.forEach(l => {
-    const x = (l.x + 135) * k, y = (l.z + 190) * k - 4;
+    const x = (l.x + 135) * k, y = (l.z + 215) * k - 4;
     g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 6, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#000'; g.fillText(iconesLieux[l.nom] || '📍', x, y + 0.5);
   });
@@ -2467,7 +2554,7 @@ const icones = {
   'Besoins': '<path d="M12 21S3 15 3 8.5a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1C21 15 12 21 12 21z"/>',
   'Histoire': '<path d="M12 6C9 4 5 4 3 5v14c2-1 6-1 9 1 3-2 7-2 9-1V5c-2-1-6-1-9 1zv14"/>',
   'Carte': '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
-  'Téléphone': '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  'Téléphone': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M11 17h2"/>',
   'Paramètres': '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'
 };
 for (const [nom, dessin] of Object.entries(icones)) {
@@ -2521,7 +2608,7 @@ function vie(c, dt) {
     const l = lieux.find(l => Math.hypot(l.x - joueur.position.x, l.z - joueur.position.z) < 3);
     if (l) { if (dehorsNoms.includes(l.nom)) { visiter(l.nom); ouvrir(l.nom); } else entrer(l); actionAvant = c.action; }
   }
-  if (auVolant) partie.essence = Math.max(0, partie.essence - Math.abs(vitesse) * dt * 0.18);
+  if (auVolant) partie.essence = Math.max(0, partie.essence - Math.abs(vitesse) * dt * 0.06);
   if (!partie.essence) { c.gaz = 0; if (vitesse <= 0) c.frein = 0; }
   const baisse = usure();
   if (!ouvert) for (const k in baisse) partie.b[k] = Math.max(0, partie.b[k] - baisse[k] * dt);
@@ -2666,6 +2753,7 @@ function boucle() {
   chocs();
   pecher();
   transportsEtNuit();
+  animationVille(dt);
   nettoyerIndication();
   heureTelephone();
   finHistoire();
